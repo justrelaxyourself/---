@@ -1,0 +1,2695 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>黄昏要塞·暗影潮汐 | 修复版</title>
+    <style>
+        /* ===== 全局样式（精简） ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html,
+        body {
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            background: #1a1712;
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+        canvas {
+            display: block;
+        }
+
+        #hud {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 20;
+            color: #f4e9d8;
+            user-select: none;
+            width: 260px;
+            font-size: 12px;
+        }
+        .panel {
+            background: rgba(20, 16, 12, .78);
+            border: 1px solid rgba(255, 215, 150, .2);
+            border-radius: 10px;
+            padding: 10px 14px;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 4px 24px rgba(0, 0, 0, .4);
+        }
+        .bar-row {
+            margin-bottom: 4px;
+        }
+        .bar-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #c4bdb0;
+        }
+        .bar-track {
+            width: 100%;
+            height: 10px;
+            background: rgba(0, 0, 0, .5);
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, .06);
+        }
+        .bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width .15s;
+        }
+        #hpFill {
+            background: linear-gradient(90deg, #c0392b, #e74c3c);
+            width: 100%;
+        }
+        #ammoFill {
+            background: linear-gradient(90deg, #d4a02b, #f1c40f);
+            width: 100%;
+        }
+        #reloadHint {
+            font-size: 10px;
+            color: #f1c40f;
+            opacity: 0;
+            transition: opacity .2s;
+            margin-top: 2px;
+        }
+        #weaponRow {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #b8b0a4;
+            margin-top: 4px;
+            padding-top: 4px;
+            border-top: 1px solid rgba(255, 255, 255, .06);
+        }
+        #weaponRow b {
+            color: #f1c40f;
+        }
+
+        #resources {
+            position: fixed;
+            top: 125px;
+            left: 12px;
+            z-index: 20;
+            color: #f4e9d8;
+            font-size: 11px;
+            line-height: 1.9;
+            width: 220px;
+            pointer-events: none;
+        }
+        #resources .panel {
+            padding: 8px 14px;
+        }
+        .res-row {
+            display: flex;
+            justify-content: space-between;
+        }
+        .res-row .val {
+            color: #f1c40f;
+            font-weight: 600;
+        }
+
+        #topRight {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            z-index: 20;
+            text-align: right;
+            pointer-events: none;
+        }
+        #scoreNum {
+            font-size: 24px;
+            font-weight: 700;
+            color: #f1c40f;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, .6);
+        }
+        #phaseInfo {
+            font-size: 13px;
+            color: #c4bdb0;
+            margin-top: 2px;
+        }
+        #phaseInfo .hl {
+            color: #f1c40f;
+            font-weight: 600;
+        }
+        #phaseInfo .hl2 {
+            color: #5dade2;
+            font-weight: 600;
+        }
+        #questInfo {
+            font-size: 12px;
+            color: #c9a3ff;
+            margin-top: 4px;
+            display: none;
+            max-width: 280px;
+            word-wrap: break-word;
+        }
+
+        #bossWrap {
+            position: fixed;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 22;
+            width: 340px;
+            display: none;
+            text-align: center;
+        }
+        #bossName {
+            color: #ff6b4a;
+            font-size: 14px;
+            letter-spacing: 3px;
+            margin-bottom: 2px;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, .7);
+        }
+        #bossBarWrap {
+            width: 100%;
+            height: 10px;
+            background: rgba(0, 0, 0, .5);
+            border: 1px solid rgba(255, 110, 70, .4);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        #bossBar {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #ff2f2f, #ff8a3b);
+            transition: width .15s;
+        }
+
+        #banner {
+            position: fixed;
+            top: 25%;
+            left: 50%;
+            transform: translate(-50%, -20px);
+            z-index: 23;
+            text-align: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity .6s, transform .6s;
+        }
+        #banner.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+        #banner .title {
+            font-size: 34px;
+            font-weight: 700;
+            color: #f1c40f;
+            text-shadow: 0 4px 30px rgba(0, 0, 0, .7);
+            letter-spacing: 4px;
+        }
+        #banner .sub {
+            font-size: 14px;
+            color: #c4bdb0;
+            margin-top: 4px;
+            letter-spacing: 2px;
+        }
+
+        #interactPrompt {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 21;
+            color: #fff;
+            font-size: 13px;
+            background: rgba(10, 8, 5, .7);
+            padding: 6px 20px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 215, 150, .3);
+            opacity: 0;
+            transition: opacity .2s;
+            pointer-events: none;
+            backdrop-filter: blur(4px);
+        }
+
+        #weaponBar {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 6px;
+            z-index: 20;
+        }
+        .wslot {
+            width: 72px;
+            height: 50px;
+            background: rgba(24, 18, 12, .6);
+            border: 1px solid rgba(255, 215, 150, .2);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: rgba(240, 230, 212, .6);
+            font-size: 10px;
+            cursor: pointer;
+            transition: all .15s;
+            position: relative;
+        }
+        .wslot.active {
+            border-color: #f1c40f;
+            box-shadow: 0 0 16px rgba(241, 196, 15, .25);
+            background: rgba(50, 36, 18, .75);
+            color: #fff;
+        }
+        .wicon {
+            font-size: 16px;
+            margin-bottom: 1px;
+        }
+        .wslot .key {
+            position: absolute;
+            top: 2px;
+            left: 5px;
+            font-size: 8px;
+            opacity: .4;
+        }
+
+        #minimap {
+            position: fixed;
+            bottom: 18px;
+            left: 18px;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 215, 150, .3);
+            z-index: 20;
+            background: rgba(10, 8, 6, .5);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, .3);
+        }
+
+        #floatTexts {
+            position: fixed;
+            inset: 0;
+            z-index: 24;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .float-msg {
+            position: absolute;
+            transform: translate(-50%, 0);
+            font-weight: 700;
+            font-size: 16px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, .8);
+            transition: transform .9s ease-out, opacity .9s ease-out;
+            opacity: 1;
+            white-space: nowrap;
+        }
+
+        #achievements {
+            position: fixed;
+            bottom: 140px;
+            right: 16px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: none;
+        }
+        .ach-toast {
+            background: rgba(20, 16, 12, .92);
+            border: 2px solid #f1c40f;
+            border-radius: 8px;
+            padding: 8px 16px;
+            color: #fff;
+            transform: translateX(120%);
+            transition: transform .5s cubic-bezier(.175, .885, .32, 1.275);
+            min-width: 180px;
+            backdrop-filter: blur(6px);
+        }
+        .ach-toast.show {
+            transform: translateX(0);
+        }
+        .ach-title {
+            color: #f1c40f;
+            font-weight: 700;
+            font-size: 12px;
+        }
+        .ach-desc {
+            color: #b8b0a4;
+            font-size: 10px;
+            margin-top: 1px;
+        }
+
+        #dmgFlash {
+            position: fixed;
+            inset: 0;
+            z-index: 15;
+            pointer-events: none;
+            background: radial-gradient(ellipse at center, transparent 50%, rgba(200, 30, 20, .3));
+            opacity: 0;
+            transition: opacity .2s;
+        }
+
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 21;
+            pointer-events: none;
+            opacity: .85;
+        }
+        #crosshair.aiming {
+            transform: translate(-50%, -50%) scale(.55);
+            opacity: .5;
+        }
+        #crosshair::before,
+        #crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 240, 200, .85);
+            box-shadow: 0 0 6px rgba(0, 0, 0, .5);
+        }
+        #crosshair::before {
+            width: 2px;
+            height: 8px;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        #crosshair::after {
+            width: 2px;
+            height: 8px;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .ch-dot {
+            position: absolute;
+            background: rgba(255, 240, 200, .85);
+            box-shadow: 0 0 6px rgba(0, 0, 0, .5);
+        }
+        .ch-dot.l {
+            width: 8px;
+            height: 2px;
+            left: -10px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .ch-dot.r {
+            width: 8px;
+            height: 2px;
+            right: -10px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .ch-dot.c {
+            width: 3px;
+            height: 3px;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 60, 60, .6);
+        }
+
+        #hitMarker {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            z-index: 22;
+            pointer-events: none;
+            opacity: 0;
+            transition: none;
+        }
+        #hitMarker::before,
+        #hitMarker::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 22px;
+            height: 2px;
+            background: #ff3333;
+            box-shadow: 0 0 14px rgba(255, 0, 0, .4);
+        }
+        #hitMarker::before {
+            transform: translate(-50%, -50%) rotate(45deg);
+        }
+        #hitMarker::after {
+            transform: translate(-50%, -50%) rotate(-45deg);
+        }
+
+        #overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(10, 8, 5, .92);
+            backdrop-filter: blur(14px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #f4e9d8;
+            text-align: center;
+            padding: 20px;
+        }
+        #overlay h1 {
+            font-size: 36px;
+            color: #f1c40f;
+            letter-spacing: 5px;
+            text-shadow: 0 4px 30px rgba(241, 196, 15, .2);
+            margin-bottom: 4px;
+        }
+        #overlay h2 {
+            font-size: 13px;
+            font-weight: 400;
+            letter-spacing: 6px;
+            color: #8888aa;
+            margin-bottom: 16px;
+        }
+        #overlay p {
+            font-size: 14px;
+            line-height: 1.9;
+            color: #c4bdb0;
+            max-width: 500px;
+            margin: 2px 0;
+        }
+        #overlay p b {
+            color: #f1c40f;
+        }
+        .btn {
+            margin-top: 22px;
+            padding: 14px 46px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #f1c40f, #d4a02b);
+            color: #1a1410;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: 3px;
+            box-shadow: 0 6px 30px rgba(241, 196, 15, .25);
+            transition: transform .15s;
+        }
+        .btn:hover {
+            transform: scale(1.04);
+        }
+        .btn-danger {
+            background: linear-gradient(180deg, #e74c3c, #c0392b);
+            color: #fff;
+        }
+
+        #gameOver {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(16, 6, 6, .92);
+            backdrop-filter: blur(14px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #f4e9d8;
+            text-align: center;
+        }
+        #gameOver h1 {
+            font-size: 44px;
+            color: #e74c3c;
+            text-shadow: 0 4px 30px rgba(231, 76, 60, .3);
+            letter-spacing: 4px;
+        }
+        #gameOver .sub {
+            font-size: 18px;
+            color: #c4bdb0;
+            margin-top: 4px;
+        }
+
+        #victoryOver {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(8, 20, 40, .92);
+            backdrop-filter: blur(14px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #f4e9d8;
+            text-align: center;
+        }
+        #victoryOver h1 {
+            font-size: 48px;
+            color: #f1c40f;
+            text-shadow: 0 4px 40px rgba(241, 196, 15, .2);
+            letter-spacing: 5px;
+        }
+        #victoryOver .sub {
+            font-size: 18px;
+            color: #c4bdb0;
+            margin-top: 4px;
+        }
+
+        #npcPanel {
+            position: fixed;
+            inset: 0;
+            z-index: 55;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, .6);
+            backdrop-filter: blur(8px);
+        }
+        #npcPanel .box {
+            background: linear-gradient(150deg, #1e2a3a, #0f1825);
+            border: 1px solid rgba(241, 196, 15, .25);
+            border-radius: 14px;
+            padding: 24px 30px;
+            color: #f4e9d8;
+            max-width: 420px;
+            width: 92%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        #npcPanel .box h2 {
+            color: #f1c40f;
+            letter-spacing: 2px;
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+        #npcPanel .box .desc {
+            color: #b8b0a4;
+            font-size: 13px;
+            margin-bottom: 12px;
+            line-height: 1.6;
+        }
+        .npc-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            background: rgba(241, 196, 15, .15);
+            color: #f1c40f;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background .2s;
+            border: 1px solid rgba(241, 196, 15, .1);
+            margin: 4px;
+            min-width: 80px;
+        }
+        .npc-btn:hover {
+            background: rgba(241, 196, 15, .25);
+        }
+        .npc-btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+        .npc-btn.green {
+            background: rgba(46, 204, 113, .15);
+            border-color: rgba(46, 204, 113, .2);
+            color: #2ecc71;
+        }
+        .npc-btn.green:hover {
+            background: rgba(46, 204, 113, .25);
+        }
+        .npc-btn.purple {
+            background: rgba(155, 89, 182, .15);
+            border-color: rgba(155, 89, 182, .2);
+            color: #af7ac5;
+        }
+        .npc-btn.purple:hover {
+            background: rgba(155, 89, 182, .25);
+        }
+        .npc-btn.gold {
+            background: rgba(241, 196, 15, .15);
+            border-color: rgba(241, 196, 15, .2);
+            color: #f1c40f;
+        }
+        .npc-btn.gold:hover {
+            background: rgba(241, 196, 15, .25);
+        }
+        .npc-close {
+            margin-top: 12px;
+            padding: 8px 28px;
+            border: 1px solid rgba(255, 255, 255, .1);
+            background: transparent;
+            color: #888;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .npc-close:hover {
+            background: rgba(255, 255, 255, .05);
+        }
+
+        #realmPanel {
+            position: fixed;
+            inset: 0;
+            z-index: 52;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, .65);
+            backdrop-filter: blur(8px);
+        }
+        #realmPanel .box {
+            background: linear-gradient(150deg, #1a2a1a, #0f1a0f);
+            border: 1px solid rgba(46, 204, 113, .25);
+            border-radius: 14px;
+            padding: 24px 30px;
+            color: #f4e9d8;
+            max-width: 440px;
+            width: 92%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+        }
+        #realmPanel .box h2 {
+            color: #2ecc71;
+            letter-spacing: 2px;
+            font-size: 20px;
+        }
+        #realmPanel .box .desc {
+            color: #b8b0a4;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+        .realm-btn {
+            padding: 12px 16px;
+            border: 1px solid rgba(46, 204, 113, .2);
+            border-radius: 8px;
+            background: rgba(46, 204, 113, .08);
+            color: #f4e9d8;
+            cursor: pointer;
+            font-size: 14px;
+            width: 100%;
+            margin: 6px 0;
+            transition: background .2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-align: left;
+        }
+        .realm-btn:hover {
+            background: rgba(46, 204, 113, .15);
+        }
+        .realm-btn.locked {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+        .realm-btn .rname {
+            font-weight: 700;
+            color: #2ecc71;
+        }
+        .realm-btn .rlevel {
+            font-size: 11px;
+            color: #f1c40f;
+            padding: 2px 10px;
+            border: 1px solid rgba(241, 196, 15, .2);
+            border-radius: 10px;
+        }
+        .realm-close {
+            margin-top: 12px;
+            padding: 8px 28px;
+            border: 1px solid rgba(255, 255, 255, .1);
+            background: transparent;
+            color: #888;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        #tip {
+            position: fixed;
+            bottom: 6px;
+            right: 14px;
+            z-index: 20;
+            color: rgba(200, 190, 180, .3);
+            font-size: 10px;
+            letter-spacing: 1px;
+            pointer-events: none;
+        }
+        #guideMsg {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 19;
+            color: #f4e9d8;
+            font-size: 13px;
+            background: rgba(8, 12, 24, .75);
+            padding: 6px 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 215, 150, .1);
+            text-align: center;
+            pointer-events: none;
+            transition: opacity .4s;
+            max-width: 80%;
+        }
+        #guideMsg .hl {
+            color: #f1c40f;
+            font-weight: 600;
+        }
+        #guideMsg .hl2 {
+            color: #5dade2;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== DOM ===== -->
+    <div id="dmgFlash"></div>
+    <div id="crosshair">
+        <div class="ch-dot l"></div>
+        <div class="ch-dot r"></div>
+        <div class="ch-dot c"></div>
+    </div>
+    <div id="hitMarker"></div>
+    <div id="floatTexts"></div>
+    <div id="achievements"></div>
+    <div id="interactPrompt"></div>
+
+    <div id="hud">
+        <div class="panel">
+            <div class="bar-row">
+                <div class="bar-label"><span>❤️ 生命</span><span id="hpNum">100</span></div>
+                <div class="bar-track"><div class="bar-fill" id="hpFill"></div></div>
+            </div>
+            <div class="bar-row" style="margin-bottom:0;">
+                <div class="bar-label"><span>🔫 弹药</span><span id="ammoNum">30/30</span></div>
+                <div class="bar-track"><div class="bar-fill" id="ammoFill"></div></div>
+                <div id="reloadHint">⏳ 装填中...</div>
+                <div id="weaponRow"><span>⚔️ Lv.<span id="wpLv">1</span></span><span>⚡ <span id="wpDmg">26</span></span><span>🚀 <span id="wpRate">1.0</span>x</span><b id="wpName">步枪</b></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="resources">
+        <div class="panel">
+            <div class="res-row"><span>💰 金币</span><span class="val" id="goldVal">0</span></div>
+            <div class="res-row"><span>⭐ 等级</span><span class="val" id="lvVal">1</span></div>
+            <div class="res-row"><span>✨ 经验</span><span class="val" id="xpVal">0/100</span></div>
+            <div class="res-row"><span>🪵 木材</span><span class="val" id="woodVal">0</span></div>
+            <div class="res-row"><span>🔮 晶体</span><span class="val" id="crystalVal">0</span></div>
+            <div class="res-row"><span>⚗️ 丹药</span><span class="val" id="pillVal">0</span></div>
+            <div class="res-row"><span>💎 法器碎片</span><span class="val" id="artifactVal">0</span></div>
+        </div>
+    </div>
+
+    <div id="topRight">
+        <div id="scoreNum">💀 0</div>
+        <div id="phaseInfo"><span class="hl">🌞 建造阶段</span> · <span class="hl2" id="phaseTimer">60s</span></div>
+        <div id="questInfo">📜 暂无任务</div>
+    </div>
+
+    <div id="bossWrap"><div id="bossName">👹 深渊巨怪</div><div id="bossBarWrap"><div id="bossBar"></div></div></div>
+    <div id="banner"><div class="title"></div><div class="sub"></div></div>
+    <div id="guideMsg">🔨 <span class="hl">建造阶段</span> · 靠近金色树木按 <span class="hl2">E</span> 采集木材</div>
+
+    <canvas id="minimap" width="120" height="120"></canvas>
+
+    <div id="weaponBar">
+        <div class="wslot active" data-w="rifle"><span class="key">1</span><span class="wicon">🔫</span>步枪</div>
+        <div class="wslot" data-w="shotgun"><span class="key">2</span><span class="wicon">💥</span>霰弹</div>
+        <div class="wslot" data-w="sniper"><span class="key">3</span><span class="wicon">🎯</span>狙击</div>
+    </div>
+
+    <div id="tip">左键射击 · 右键瞄准 · E互动 · R装弹 · 5丹药 · M秘境</div>
+
+    <!-- 遮罩 -->
+    <div id="overlay">
+        <h1>🏰 黄昏要塞 · 暗影潮汐</h1>
+        <h2>修 复 版</h2>
+        <p><b>击败Boss → 收集法器碎片 → 解锁秘境 → 炼制武器丹药 → 挑战更强秘境</b></p>
+        <p style="font-size:13px;color:#888;margin-top:6px;">🎯 完整循环：杀敌 → 集碎片 → 炼装备 → 闯秘境 → 获稀有材料</p>
+        <div style="display:grid;grid-template-columns:auto auto;gap:4px 20px;margin:10px auto;font-size:13px;color:#b8b0a4;text-align:left;">
+            <span><b style="color:#f1c40f;">WASD</b> 移动</span><span><b style="color:#f1c40f;">空格</b> 跳跃</span>
+            <span><b style="color:#f1c40f;">左键</b> 射击</span><span><b style="color:#f1c40f;">右键</b> 瞄准</span>
+            <span><b style="color:#f1c40f;">E</b> 互动</span><span><b style="color:#f1c40f;">R</b> 装弹</span>
+            <span><b style="color:#f1c40f;">1-3</b> 武器</span><span><b style="color:#f1c40f;">5</b> 丹药</span>
+            <span><b style="color:#f1c40f;">M</b> 秘境</span>
+        </div>
+        <p style="font-size:12px;color:#5dade2;">💰商人 · 🛡️哨兵 · 📜任务 · 🔥铁匠 · ⚗️炼丹</p>
+        <button class="btn" id="startBtn">⚔️ 进入战场</button>
+    </div>
+
+    <div id="gameOver"><h1>💀 要塞失守</h1><div class="sub" id="finalScore"></div><button class="btn btn-danger" id="restartBtn">🔄 重新开始</button></div>
+    <div id="victoryOver"><h1>🏆 要塞守住了！</h1><div class="sub" id="victoryScore"></div><button class="btn" id="victoryBtn">🔄 再玩一次</button></div>
+
+    <!-- NPC面板 -->
+    <div id="npcPanel"><div class="box"><h2 id="npcTitle">NPC</h2><div class="desc" id="npcDesc"></div><div id="npcBody"></div><button class="npc-close" id="npcClose">关闭</button></div></div>
+
+    <!-- 秘境面板 -->
+    <div id="realmPanel"><div class="box"><h2>🌌 秘境之门</h2><div class="desc">选择秘境进入探险，击败守卫获取稀有材料与法器碎片。</div><div id="realmList"></div><button class="realm-close" id="realmClose">关闭</button></div></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
+    </script>
+    <script>
+        (function() {
+            "use strict";
+
+            // ============================================================
+            //  音效系统（精简）
+            // ============================================================
+            let actx = null;
+
+            function initAudio() { if (!actx) try { actx = new(window.AudioContext || window.webkitAudioContext)(); } catch (
+                e) {} }
+
+            function sfx(type, opt) {
+                if (!actx) return;
+                const t0 = actx.currentTime + (opt?.delay || 0);
+                if (type === 'shoot') {
+                    const buf = actx.createBuffer(1, Math.floor(actx.sampleRate * .05), actx.sampleRate);
+                    const d = buf.getChannelData(0);
+                    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+                    const src = actx.createBufferSource();
+                    src.buffer = buf;
+                    const f = actx.createBiquadFilter();
+                    f.type = 'lowpass';
+                    f.frequency.value = 2600;
+                    const g = actx.createGain();
+                    g.gain.setValueAtTime(.2, t0);
+                    g.gain.exponentialRampToValueAtTime(.001, t0 + .05);
+                    src.connect(f).connect(g).connect(actx.destination);
+                    src.start(t0);
+                    const osc = actx.createOscillator();
+                    const g2 = actx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(180, t0);
+                    osc.frequency.exponentialRampToValueAtTime(40, t0 + .04);
+                    g2.gain.setValueAtTime(.1, t0);
+                    g2.gain.exponentialRampToValueAtTime(.001, t0 + .04);
+                    osc.connect(g2).connect(actx.destination);
+                    osc.start(t0);
+                    osc.stop(t0 + .05);
+                }
+                if (type === 'hit') { const osc = actx.createOscillator();
+                    const g = actx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(1400, t0);
+                    osc.frequency.exponentialRampToValueAtTime(1800, t0 + .03);
+                    g.gain.setValueAtTime(.12, t0);
+                    g.gain.exponentialRampToValueAtTime(.001, t0 + .04);
+                    osc.connect(g).connect(actx.destination);
+                    osc.start(t0);
+                    osc.stop(t0 + .05); }
+                if (type === 'kill') {
+                    const osc = actx.createOscillator();
+                    const g = actx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(550, t0);
+                    osc.frequency.exponentialRampToValueAtTime(80, t0 + .2);
+                    g.gain.setValueAtTime(.14, t0);
+                    g.gain.exponentialRampToValueAtTime(.001, t0 + .2);
+                    osc.connect(g).connect(actx.destination);
+                    osc.start(t0);
+                    osc.stop(t0 + .2);
+                    const buf = actx.createBuffer(1, Math.floor(actx.sampleRate * .12), actx.sampleRate);
+                    const d = buf.getChannelData(0);
+                    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+                    const src = actx.createBufferSource();
+                    src.buffer = buf;
+                    const f = actx.createBiquadFilter();
+                    f.type = 'lowpass';
+                    f.frequency.value = 700;
+                    const g2 = actx.createGain();
+                    g2.gain.setValueAtTime(.1, t0);
+                    g2.gain.exponentialRampToValueAtTime(.001, t0 + .12);
+                    src.connect(f).connect(g2).connect(actx.destination);
+                    src.start(t0);
+                }
+                if (type === 'place') { const osc = actx.createOscillator();
+                    const g = actx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(240, t0);
+                    osc.frequency.exponentialRampToValueAtTime(160, t0 + .05);
+                    g.gain.setValueAtTime(.08, t0);
+                    g.gain.exponentialRampToValueAtTime(.001, t0 + .05);
+                    osc.connect(g).connect(actx.destination);
+                    osc.start(t0);
+                    osc.stop(t0 + .05); }
+                if (type === 'reload') { for (let i = 0; i < 2; i++) { const osc = actx.createOscillator();
+                        const g = actx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(400 + i * 120, t0 + i * .12);
+                        g.gain.setValueAtTime(.06, t0 + i * .12);
+                        g.gain.exponentialRampToValueAtTime(.001, t0 + i * .12 + .04);
+                        osc.connect(g).connect(actx.destination);
+                        osc.start(t0 + i * .12);
+                        osc.stop(t0 + i * .12 + .05); } }
+                if (type === 'wave') { const osc = actx.createOscillator();
+                    const g = actx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(200, t0);
+                    osc.frequency.exponentialRampToValueAtTime(400, t0 + .3);
+                    g.gain.setValueAtTime(.12, t0);
+                    g.gain.exponentialRampToValueAtTime(.001, t0 + .35);
+                    osc.connect(g).connect(actx.destination);
+                    osc.start(t0);
+                    osc.stop(t0 + .35); }
+                if (type === 'jump') { const osc = actx.createOscillator();
+                    const g = actx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(280, t0);
+                    osc.frequency.exponentialRampToValueAtTime(480, t0 + .08);
+                    g.gain.setValueAtTime(.08, t0);
+                    g.gain.exponentialRampToValueAtTime(.001, t0 + .08);
+                    osc.connect(g).connect(actx.destination);
+                    osc.start(t0);
+                    osc.stop(t0 + .08); }
+                if (type === 'boss') {
+                    const osc = actx.createOscillator();
+                    const g = actx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(70, t0);
+                    osc.frequency.exponentialRampToValueAtTime(180, t0 + .5);
+                    g.gain.setValueAtTime(.18, t0);
+                    g.gain.exponentialRampToValueAtTime(.001, t0 + .5);
+                    osc.connect(g).connect(actx.destination);
+                    osc.start(t0);
+                    osc.stop(t0 + .5);
+                    const buf = actx.createBuffer(1, Math.floor(actx.sampleRate * .35), actx.sampleRate);
+                    const d = buf.getChannelData(0);
+                    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+                    const src = actx.createBufferSource();
+                    src.buffer = buf;
+                    const f = actx.createBiquadFilter();
+                    f.type = 'lowpass';
+                    f.frequency.value = 350;
+                    const g2 = actx.createGain();
+                    g2.gain.setValueAtTime(.2, t0);
+                    g2.gain.exponentialRampToValueAtTime(.001, t0 + .35);
+                    src.connect(f).connect(g2).connect(actx.destination);
+                    src.start(t0);
+                }
+                if (type === 'achieve') { for (let i = 0; i < 2; i++) { const osc = actx.createOscillator();
+                        const g = actx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(523 + i * 136, t0 + i * .1);
+                        g.gain.setValueAtTime(.12, t0 + i * .1);
+                        g.gain.exponentialRampToValueAtTime(.001, t0 + i * .1 + .18);
+                        osc.connect(g).connect(actx.destination);
+                        osc.start(t0 + i * .1);
+                        osc.stop(t0 + i * .1 + .2); } }
+                if (type === 'realm') { for (let i = 0; i < 3; i++) { const osc = actx.createOscillator();
+                        const g = actx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(400 + i * 200, t0 + i * .12);
+                        g.gain.setValueAtTime(.1, t0 + i * .12);
+                        g.gain.exponentialRampToValueAtTime(.001, t0 + i * .12 + .15);
+                        osc.connect(g).connect(actx.destination);
+                        osc.start(t0 + i * .12);
+                        osc.stop(t0 + i * .12 + .15); } }
+                if (type === 'craft') { const osc = actx.createOscillator();
+                    const g = actx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(500, t0);
+                    osc.frequency.exponentialRampToValueAtTime(700, t0 + .25);
+                    g.gain.setValueAtTime(.1, t0);
+                    g.gain.exponentialRampToValueAtTime(.001, t0 + .25);
+                    osc.connect(g).connect(actx.destination);
+                    osc.start(t0);
+                    osc.stop(t0 + .25); }
+            }
+
+            // ============================================================
+            //  成就
+            // ============================================================
+            const unlocked = new Set();
+
+            function unlock(id, title, desc) { if (unlocked.has(id)) return;
+                unlocked.add(id);
+                sfx('achieve');
+                const container = document.getElementById('achievements');
+                const el = document.createElement('div');
+                el.className = 'ach-toast';
+                el.innerHTML = `<div class="ach-title">🏆 ${title}</div><div class="ach-desc">${desc}</div>`;
+                container.appendChild(el);
+                setTimeout(() => el.classList.add('show'), 40);
+                setTimeout(() => { el.classList.remove('show');
+                    setTimeout(() => el.remove(), 500); }, 3800); }
+
+            // ============================================================
+            //  场景
+            // ============================================================
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a2a3a);
+            scene.fog = new THREE.Fog(0x1a2a3a, 35, 95);
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 700);
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.0;
+            renderer.setClearColor(0x1a2a3a, 1);
+            document.body.prepend(renderer.domElement);
+
+            const hemi = new THREE.HemisphereLight(0xfff0d0, 0x2a3a2a, 0.8);
+            scene.add(hemi);
+            const sun = new THREE.DirectionalLight(0xffd9a0, 1.2);
+            sun.position.set(45, 60, -25);
+            sun.castShadow = true;
+            sun.shadow.mapSize.set(2048, 2048);
+            sun.shadow.camera.near = 1;
+            sun.shadow.camera.far = 140;
+            const D = 34;
+            sun.shadow.camera.left = -D;
+            sun.shadow.camera.right = D;
+            sun.shadow.camera.top = D;
+            sun.shadow.camera.bottom = -D;
+            sun.shadow.bias = -0.0006;
+            scene.add(sun);
+            scene.add(sun.target);
+
+            function makeSkyTex() { const c = document.createElement('canvas');
+                c.width = 2;
+                c.height = 256;
+                const ctx = c.getContext('2d');
+                const g = ctx.createLinearGradient(0, 0, 0, 256);
+                g.addColorStop(0, '#233e63');
+                g.addColorStop(.35, '#5f7fae');
+                g.addColorStop(.62, '#e8946a');
+                g.addColorStop(.8, '#ffcf94');
+                g.addColorStop(1, '#2c2418');
+                ctx.fillStyle = g;
+                ctx.fillRect(0, 0, 2, 256);
+                return new THREE.CanvasTexture(c); }
+            const skyMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(320, 24, 16),
+                new THREE.MeshBasicMaterial({ map: makeSkyTex(), side: THREE.BackSide, fog: false })
+            );
+            scene.add(skyMesh);
+
+            function glowTex(hex) { const c = document.createElement('canvas');
+                c.width = 128;
+                c.height = 128;
+                const ctx = c.getContext('2d');
+                const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+                g.addColorStop(0, hex + 'ff');
+                g.addColorStop(.35, hex + '88');
+                g.addColorStop(1, hex + '00');
+                ctx.fillStyle = g;
+                ctx.fillRect(0, 0, 128, 128);
+                return new THREE.CanvasTexture(c); }
+            const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('#fff2d0'), transparent: true,
+                blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+            sunGlow.scale.set(70, 70, 1);
+            sunGlow.position.copy(sun.position).normalize().multiplyScalar(260);
+            scene.add(sunGlow);
+
+            // 飘尘
+            const DUST_N = 120;
+            const dg = new THREE.BufferGeometry();
+            const dp = new Float32Array(DUST_N * 3);
+            const dustVel = [];
+            for (let i = 0; i < DUST_N; i++) {
+                dp[i * 3] = (Math.random() - .5) * 60;
+                dp[i * 3 + 1] = Math.random() * 12;
+                dp[i * 3 + 2] = (Math.random() - .5) * 60;
+                dustVel.push(.06 + Math.random() * .18);
+            }
+            dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+            const dustMat = new THREE.PointsMaterial({ size: .1, color: 0xffeedd, transparent: true, opacity: .3,
+                blending: THREE.AdditiveBlending, depthWrite: false });
+            const dustPts = new THREE.Points(dg, dustMat);
+            scene.add(dustPts);
+
+            // ============================================================
+            //  地形
+            // ============================================================
+            const TERRAIN_HALF = 56,
+                WATER_Y = .35;
+
+            function fbm(x, z) { let h = 0,
+                    amp = 1,
+                    freq = .035,
+                    total = 0; for (let o = 0; o < 4; o++) { h += amp * Math.sin(x * freq + o * 12.9) * Math.cos(z * freq *
+                        1.27 + o * 7.3);
+                    total += amp;
+                    amp *= .52;
+                    freq *= 2.15; } return h / total; }
+
+            function terrainHeightAt(x, z) { return fbm(x, z) * 3.4 + 2.3; }
+
+            function getGroundY(x, z) { return terrainHeightAt(x, z); }
+
+            function buildTerrain() { const seg = 90,
+                    step = (TERRAIN_HALF * 2) / seg,
+                    rowLen = seg + 1,
+                    verts = [];
+                for (let j = 0; j <= seg; j++)
+                    for (let i = 0; i <= seg; i++) {
+                        const x = -TERRAIN_HALF + i * step,
+                            z = -TERRAIN_HALF + j * step;
+                        verts.push(x, terrainHeightAt(x, z), z);
+                    }
+                const idx = [];
+                for (let j = 0; j < seg; j++)
+                    for (let i = 0; i < seg; i++) {
+                        const a = j * rowLen + i,
+                            b = a + 1,
+                            c = a + rowLen,
+                            d = c + 1;
+                        idx.push(a, c, b, b, c, d);
+                    }
+                const geo = new THREE.BufferGeometry();
+                geo.setIndex(idx);
+                geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+                geo.computeVertexNormals();
+                const pos = geo.attributes.position,
+                    nrm = geo.attributes.normal,
+                    col = new Float32Array(pos.count * 3),
+                    tmp = new THREE.Color();
+                for (let i = 0; i < pos.count; i++) {
+                    const y = pos.getY(i),
+                        x = pos.getX(i),
+                        z = pos.getZ(i),
+                        ny = nrm.getY(i);
+                    if (y < WATER_Y + .35) tmp.set('#c9b27a');
+                    else if (ny < .62) tmp.set('#8f8a80');
+                    else if (y > 5.0) tmp.set('#7d8f78');
+                    else tmp.set('#4f8a3a');
+                    const n = Math.sin(x * 3.3 + z * 2.6) * .045;
+                    tmp.offsetHSL(0, 0, n);
+                    col[i * 3] = tmp.r;
+                    col[i * 3 + 1] = tmp.g;
+                    col[i * 3 + 2] = tmp.b;
+                }
+                geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+                return new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92,
+                    metalness: .02 })); }
+            const terrain = buildTerrain();
+            terrain.receiveShadow = true;
+            scene.add(terrain);
+            const water = new THREE.Mesh(
+                new THREE.PlaneGeometry(TERRAIN_HALF * 2.1, TERRAIN_HALF * 2.1),
+                new THREE.MeshStandardMaterial({ color: '#2f6f8a', transparent: true, opacity: .75, roughness: .12,
+                    metalness: .35 })
+            );
+            water.rotation.x = -Math.PI / 2;
+            water.position.y = WATER_Y;
+            scene.add(water);
+
+            const trunkMat = new THREE.MeshStandardMaterial({ color: '#5c3d22', roughness: .9 });
+            const leafMats = ['#3f7d32', '#4d8f3a', '#2f6224'].map(c => new THREE.MeshStandardMaterial({ color: c,
+                roughness: .85 }));
+            const rockMat = new THREE.MeshStandardMaterial({ color: '#8f8a80', roughness: .9 });
+
+            function addTree(x, z) { const h = terrainHeightAt(x, z); if (h < WATER_Y + .3) return;
+                const trunkH = 1.7 + Math.random() * .9;
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.13, .18, trunkH, 7), trunkMat);
+                trunk.position.set(x, h + trunkH / 2, z);
+                trunk.castShadow = true;
+                scene.add(trunk);
+                const ls = .85 + Math.random() * .35;
+                for (let i = 0; i < 3; i++) { const r = (1.0 - i * .24) * ls,
+                        hh = (1.0 - i * .16) * ls;
+                    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, hh, 8), leafMats[i % 3]);
+                    cone.position.set(x, h + trunkH + i * .52 * ls, z);
+                    cone.castShadow = true;
+                    scene.add(cone); } }
+
+            function addRock(x, z) { const h = terrainHeightAt(x, z); if (h < WATER_Y + .1) return;
+                const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(.35 + Math.random() * .4, 0), rockMat);
+                rock.position.set(x, h + .2, z);
+                rock.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+                rock.scale.y = .7 + Math.random() * .5;
+                rock.castShadow = true;
+                scene.add(rock); }
+            const NPC_SPOTS = [
+                [5, 10], [-5, 10], [0, 13], [6, -8], [-6, -8]
+            ];
+            for (let i = 0; i < 70; i++) {
+                const x = (Math.random() - .5) * TERRAIN_HALF * 1.8,
+                    z = (Math.random() - .5) * TERRAIN_HALF * 1.8;
+                if (Math.hypot(x, z - 6) < 8) continue;
+                if (NPC_SPOTS.some(p => Math.hypot(x - p[0], z - p[1]) < 3)) continue;
+                if (Math.random() < .6) addTree(x, z);
+                else addRock(x, z);
+            }
+            const mtnMat = new THREE.MeshBasicMaterial({ color: '#54628a', fog: true });
+            for (let i = 0; i < 14; i++) {
+                const ang = (i / 14) * Math.PI * 2 + Math.random() * .3,
+                    r = 78 + Math.random() * 40,
+                    hgt = 30 + Math.random() * 30;
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(14 + Math.random() * 12, hgt, 6), mtnMat);
+                cone.position.set(Math.cos(ang) * r, hgt / 2 - 8, Math.sin(ang) * r);
+                scene.add(cone);
+            }
+
+            // ============================================================
+            //  可采集树木
+            // ============================================================
+            const harvestTrees = [];
+
+            function makeHarvestTree(x, z) {
+                const h = terrainHeightAt(x, z);
+                const g = new THREE.Group();
+                g.position.set(x, h, z);
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.15, .2, 1.8, 7), trunkMat);
+                trunk.position.y = .9;
+                trunk.castShadow = true;
+                g.add(trunk);
+                for (let i = 0; i < 3; i++) {
+                    const cone = new THREE.Mesh(new THREE.ConeGeometry(.75 - i * .15, .85 - i * .12, 8), leafMats[i %
+                    3]);
+                    cone.position.y = 1.8 + i * .5;
+                    cone.castShadow = true;
+                    g.add(cone);
+                }
+                const ring = new THREE.Mesh(new THREE.RingGeometry(.55, .7, 24),
+                    new THREE.MeshBasicMaterial({ color: '#ffd76b', side: THREE.DoubleSide, transparent: true,
+                        opacity: .8 }));
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.y = .06;
+                g.add(ring);
+                const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeIcon('🪓'), transparent: true }));
+                icon.scale.set(.5, .5, 1);
+                icon.position.y = 3.2;
+                g.add(icon);
+
+                g.userData.isTree = true;
+                g.userData.interactLabel = '按 E 采集木材';
+                g.userData.treeRef = g;
+                g.traverse(child => {
+                    child.userData.isTree = true;
+                    child.userData.interactLabel = '按 E 采集木材';
+                    child.userData.treeRef = g;
+                });
+
+                scene.add(g);
+                harvestTrees.push(g);
+            }
+
+            function makeIcon(emoji) { const c = document.createElement('canvas');
+                c.width = 64;
+                c.height = 64;
+                const ctx = c.getContext('2d');
+                ctx.font = '46px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(emoji, 32, 36);
+                return new THREE.CanvasTexture(c); }
+
+            const spots = [
+                [6, 10],
+                [-8, 4],
+                [10, -6],
+                [-12, -4],
+                [3, -10],
+                [-5, 14],
+                [14, 6],
+                [-16, 10],
+                [8, 18],
+                [-9, -12]
+            ];
+            spots.forEach(p => makeHarvestTree(p[0], p[1]));
+
+            function chopTree(tree) {
+                const targetGroup = tree.userData?.treeRef || tree;
+                const idx = harvestTrees.indexOf(targetGroup);
+                if (idx < 0) { console.warn('砍树失败：找不到树木', targetGroup); return; }
+                const px = targetGroup.position.x,
+                    pz = targetGroup.position.z;
+                scene.remove(targetGroup);
+                harvestTrees.splice(idx, 1);
+                const amt = 4 + Math.floor(Math.random() * 4);
+                player.wood += amt;
+                updateResources();
+                spawnDebris(targetGroup.position.clone().add(new THREE.Vector3(0, 1, 0)), '#9a6a3a', 14);
+                floatMsg(targetGroup.position.clone().add(new THREE.Vector3(0, 1.6, 0)), '+' + amt + ' 🪵', '#ffd76b');
+                sfx('place');
+                if (activeQuest && activeQuest.type === 'wood' && !activeQuest.done) { activeQuest.progress++; if (
+                        activeQuest.progress >= activeQuest.target) activeQuest.done = true;
+                    updateQuestUI(); }
+                setTimeout(() => { makeHarvestTree(px, pz); }, 40000);
+            }
+
+            // ============================================================
+            //  粒子
+            // ============================================================
+            const debrisList = [];
+            const debrisGeo = new THREE.SphereGeometry(.08, 5, 5);
+
+            function spawnDebris(pos, hex, count) { const mat = new THREE.MeshBasicMaterial({ color: hex }); for (let i =
+                    0; i < count; i++) { const m = new THREE.Mesh(debrisGeo, mat);
+                    m.position.copy(pos).add(new THREE.Vector3((Math.random() - .5) * .5, (Math.random() - .5) * .5, (
+                        Math.random() - .5) * .5));
+                    scene.add(m);
+                    debrisList.push({ mesh: m, vel: new THREE.Vector3((Math.random() - .5) * 5, Math.random() * 4 + 2, (
+                            Math.random() - .5) * 5),
+                        life: .4 + Math.random() * .4 }); } }
+
+            function updateDebris(dt) { for (let i = debrisList.length - 1; i >= 0; i--) { const p = debrisList[i];
+                    p.life -= dt;
+                    p.vel.y -= 10 * dt;
+                    p.mesh.position.addScaledVector(p.vel, dt);
+                    p.mesh.rotation.x += dt * 8; if (p.life <= 0) { scene.remove(p.mesh);
+                        debrisList.splice(i, 1); } } }
+
+            // ============================================================
+            //  拾取物
+            // ============================================================
+            const pickups = [];
+
+            function spawnPickup(pos, kind) { const color = kind === 'health' ? '#ff5b5b' : '#ffd76b';
+                const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(.3, 0),
+                    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .7, roughness: .3,
+                        metalness: .4 }));
+                mesh.position.set(pos.x, terrainHeightAt(pos.x, pos.z) + .7, pos.z);
+                mesh.castShadow = true;
+                scene.add(mesh);
+                pickups.push({ mesh, kind, t: Math.random() * 10 }); }
+
+            function updatePickups(dt) { for (let i = pickups.length - 1; i >= 0; i--) { const p = pickups[i];
+                    p.t += dt * 2;
+                    p.mesh.rotation.y += dt * 2.2;
+                    p.mesh.position.y = terrainHeightAt(p.mesh.position.x, p.mesh.position.z) + .7 + Math.sin(p.t) *
+                    .12;
+                    const d = Math.hypot(player.x - p.mesh.position.x, player.z - p.mesh.position.z); if (d < 1.2) { if (
+                            p.kind === 'health') { player.health = Math.min(player.maxHealth, player.health + 30);
+                            floatMsg(p.mesh.position, '+30 ❤️', '#ff8a6a'); } else { player.ammoByWeapon[
+                                currentWeaponKey] = WEAPONS[currentWeaponKey].maxAmmo;
+                            floatMsg(p.mesh.position, '🔫 弹药补满', '#ffd76b'); }
+                        updateHP();
+                        updateAmmo();
+                        sfx('pickup');
+                        scene.remove(p.mesh);
+                        pickups.splice(i, 1); } } }
+
+            // ============================================================
+            //  武器系统
+            // ============================================================
+            const WEAPONS = {
+                rifle: { name: '步枪', dmg: 22, fireRate: .12, spread: .018, aimSpread: .004, pellets: 1,
+                    maxAmmo: 30, reloadTime: 1.15, auto: true, pitch: 1.0 },
+                shotgun: { name: '霰弹', dmg: 13, fireRate: .72, spread: .09, aimSpread: .05, pellets: 6,
+                    maxAmmo: 8, reloadTime: 1.5, auto: false, pitch: .65 },
+                sniper: { name: '狙击', dmg: 100, fireRate: 1.05, spread: .004, aimSpread: .0006, pellets: 1,
+                    maxAmmo: 5, reloadTime: 1.85, auto: false, pitch: 1.5 }
+            };
+
+            const player = {
+                x: 0,
+                y: 0,
+                z: 6,
+                yaw: 0,
+                pitch: 0,
+                velY: 0,
+                grounded: true,
+                health: 100,
+                maxHealth: 100,
+                alive: true,
+                ammoByWeapon: { rifle: 30, shotgun: 8, sniper: 5 },
+                reloading: false,
+                reloadTimer: 0,
+                fireCD: 0,
+                aiming: false,
+                level: 1,
+                xp: 0,
+                gold: 0,
+                wood: 0,
+                crystals: 0,
+                pills: 0,
+                weaponLevel: 1,
+                weaponKills: 0,
+                dmgBonus: 0,
+                artifacts: 0,
+                hasArtifact: false,
+                bossDefeated: false
+            };
+            player.y = getGroundY(player.x, player.z) + 1.7;
+            let currentWeaponKey = 'rifle';
+            const keys = {};
+
+            // ============================================================
+            //  NPC系统
+            // ============================================================
+            const npcs = [];
+
+            function createNPC(x, z, color, emoji, id, label) {
+                const h = terrainHeightAt(x, z);
+                const g = new THREE.Group();
+                const robe = new THREE.Mesh(new THREE.CylinderGeometry(.32, .44, 1.3, 8),
+                    new THREE.MeshStandardMaterial({ color, roughness: .8 }));
+                robe.position.y = .85;
+                robe.castShadow = true;
+                g.add(robe);
+                const head = new THREE.Mesh(new THREE.SphereGeometry(.24, 10, 8),
+                    new THREE.MeshStandardMaterial({ color: '#e8c9a0', roughness: .7 }));
+                head.position.y = 1.65;
+                head.castShadow = true;
+                g.add(head);
+                const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeIcon(emoji), transparent: true }));
+                icon.scale.set(.5, .5, 1);
+                icon.position.y = 2.4;
+                g.add(icon);
+                g.position.set(x, h, z);
+                g.userData.npcId = id;
+                g.userData.interactLabel = '按 E 与 ' + label + ' 互动';
+                g.traverse(o => { o.userData.npcId = id;
+                    o.userData.interactLabel = '按 E 与 ' + label + ' 互动'; });
+                scene.add(g);
+                npcs.push({ mesh: g, id, emoji });
+                return g;
+            }
+            const npcMerchant = createNPC(5, 10, 0x3a5a8a, '💰', 'merchant', '商人');
+            const npcAlly = createNPC(-5, 10, 0x2f7a4f, '🛡️', 'ally', '哨兵队长');
+            const npcQuest = createNPC(0, 13, 0x7a3f8a, '📜', 'quest', '告示官');
+            const npcSmith = createNPC(6, -8, 0x8a4a2a, '🔥', 'smith', '铁匠');
+            const npcAlchemist = createNPC(-6, -8, 0x2a5a5a, '⚗️', 'alchemist', '炼丹师');
+
+            // ============================================================
+            //  武器模型
+            // ============================================================
+            const gunGroup = new THREE.Group();
+            camera.add(gunGroup);
+            scene.add(camera);
+            const gunModels = {};
+            const metal = new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: .35, metalness: .7 });
+            const dark = new THREE.MeshStandardMaterial({ color: 0x1c1c1f, roughness: .4, metalness: .7 });
+            const grip = new THREE.MeshStandardMaterial({ color: 0x3d2e1c, roughness: .7, metalness: .1 });
+
+            function buildRifle() { const g = new THREE.Group();
+                const b = new THREE.Mesh(new THREE.BoxGeometry(.09, .09, .55), metal);
+                b.position.set(.22, - .22, - .5);
+                g.add(b);
+                const b2 = new THREE.Mesh(new THREE.BoxGeometry(.13, .15, .3), metal);
+                b2.position.set(.22, - .24, - .22);
+                g.add(b2);
+                const mag = new THREE.Mesh(new THREE.BoxGeometry(.06, .18, .08), metal);
+                mag.position.set(.22, - .37, - .28);
+                g.add(mag);
+                const gr = new THREE.Mesh(new THREE.BoxGeometry(.08, .2, .09), grip);
+                gr.position.set(.22, - .4, - .12);
+                gr.rotation.x = .25;
+                g.add(gr);
+                return g; }
+
+            function buildShotgun() { const g = new THREE.Group();
+                const b1 = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .5, 8), dark);
+                b1.rotation.z = Math.PI / 2;
+                b1.position.set(.22, - .24, - .42);
+                g.add(b1);
+                const b2 = b1.clone();
+                b2.position.y -= .06;
+                g.add(b2);
+                const st = new THREE.Mesh(new THREE.BoxGeometry(.1, .16, .24), grip);
+                st.position.set(.22, - .28, - .1);
+                g.add(st);
+                return g; }
+
+            function buildSniper() { const g = new THREE.Group();
+                const b = new THREE.Mesh(new THREE.CylinderGeometry(.045, .06, .85, 8), dark);
+                b.rotation.z = Math.PI / 2;
+                b.position.set(.22, - .2, - .62);
+                g.add(b);
+                const b2 = new THREE.Mesh(new THREE.BoxGeometry(.11, .13, .34), metal);
+                b2.position.set(.22, - .22, - .14);
+                g.add(b2);
+                const sc = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .28, 8), dark);
+                sc.rotation.z = Math.PI / 2;
+                sc.position.set(.22, - .09, - .14);
+                g.add(sc);
+                const gr = new THREE.Mesh(new THREE.BoxGeometry(.08, .2, .09), grip);
+                gr.position.set(.22, - .38, .02);
+                gr.rotation.x = .25;
+                g.add(gr);
+                return g; }
+            gunModels.rifle = buildRifle();
+            gunModels.shotgun = buildShotgun();
+            gunModels.sniper = buildSniper();
+            gunModels.shotgun.visible = false;
+            gunModels.sniper.visible = false;
+            gunGroup.add(gunModels.rifle, gunModels.shotgun, gunModels.sniper);
+            const muzzleFlash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('#ffdca0'), transparent: true,
+                blending: THREE.AdditiveBlending, depthWrite: false }));
+            muzzleFlash.scale.set(0, 0, 1);
+            gunGroup.add(muzzleFlash);
+            let gunRecoil = 0;
+
+            // ============================================================
+            //  射击系统
+            // ============================================================
+            const raycaster = new THREE.Raycaster();
+            let mouseDown = false;
+
+            function selectWeapon(key) { currentWeaponKey = key;
+                player.reloading = false;
+                document.getElementById('reloadHint').style.opacity = 0;
+                document.querySelectorAll('.wslot').forEach(s => s.classList.toggle('active', s.dataset.w === key));
+                document.getElementById('wpName').textContent = WEAPONS[key].name;
+                Object.keys(gunModels).forEach(k => gunModels[k].visible = (k === key));
+                updateAmmo(); }
+            document.querySelectorAll('.wslot').forEach(s => s.addEventListener('click', () => selectWeapon(s.dataset.w)));
+
+            document.addEventListener('keydown', e => {
+                keys[e.code] = true;
+                if (e.code === 'Digit1') selectWeapon('rifle');
+                if (e.code === 'Digit2') selectWeapon('shotgun');
+                if (e.code === 'Digit3') selectWeapon('sniper');
+                if (e.code === 'KeyR' && !player.reloading && player.ammoByWeapon[currentWeaponKey] < WEAPONS[
+                        currentWeaponKey].maxAmmo && player.alive) startReload();
+                if (e.code === 'KeyE' && interactTarget) handleInteract(interactTarget);
+                if (e.code === 'KeyM' && player.bossDefeated) openRealmPanel();
+                if (e.code === 'Digit5') usePill();
+            });
+            document.addEventListener('keyup', e => keys[e.code] = false);
+
+            function startReload() { player.reloading = true;
+                player.reloadTimer = WEAPONS[currentWeaponKey].reloadTime;
+                document.getElementById('reloadHint').style.opacity = 1;
+                sfx('reload'); }
+
+            function updateReload(dt) { if (!player.reloading) return;
+                player.reloadTimer -= dt; if (player.reloadTimer <= 0) { player.ammoByWeapon[currentWeaponKey] =
+                        WEAPONS[currentWeaponKey].maxAmmo;
+                    player.reloading = false;
+                    document.getElementById('reloadHint').style.opacity = 0;
+                    updateAmmo(); } }
+
+            function updateAmmo() { const w = WEAPONS[currentWeaponKey];
+                const ammo = player.ammoByWeapon[currentWeaponKey];
+                document.getElementById('ammoNum').textContent = ammo + '/' + w.maxAmmo;
+                document.getElementById('ammoFill').style.width = (ammo / w.maxAmmo * 100) + '%'; }
+
+            function updateHP() { const pct = Math.max(0, player.health);
+                document.getElementById('hpFill').style.width = pct + '%';
+                document.getElementById('hpNum').textContent = Math.max(0, Math.round(player.health)); }
+
+            function updateResources() {
+                document.getElementById('goldVal').textContent = player.gold;
+                document.getElementById('lvVal').textContent = player.level;
+                const xpNeeded = player.level * 100;
+                document.getElementById('xpVal').textContent = player.xp + '/' + xpNeeded;
+                document.getElementById('woodVal').textContent = player.wood;
+                document.getElementById('crystalVal').textContent = player.crystals;
+                document.getElementById('pillVal').textContent = player.pills;
+                document.getElementById('artifactVal').textContent = player.artifacts;
+            }
+
+            function getWpDmg() { return Math.round(26 * (1 + (player.weaponLevel - 1) * .08) + player.dmgBonus); }
+
+            function getWpRate() { return 1 + (player.weaponLevel - 1) * .06; }
+
+            function addWeaponKill() { player.weaponKills++; if (player.weaponKills >= 10 && player.weaponLevel < 10) {
+                    player.weaponKills = 0;
+                    player.weaponLevel++;
+                    unlock('wp' + player.weaponLevel, '⚔️ 武器升级', 'Lv.' + player.weaponLevel);
+                    floatMsg(new THREE.Vector3(player.x, player.y + 2.5, player.z), '⚔️ Lv.' + player.weaponLevel,
+                        '#f1c40f'); }
+                document.getElementById('wpLv').textContent = player.weaponLevel;
+                document.getElementById('wpDmg').textContent = getWpDmg();
+                document.getElementById('wpRate').textContent = getWpRate().toFixed(1); }
+
+            function shoot() {
+                if (!player.alive || player.reloading) return;
+                const w = WEAPONS[currentWeaponKey];
+                if (player.ammoByWeapon[currentWeaponKey] <= 0) { sfx('shoot'); return; }
+                player.ammoByWeapon[currentWeaponKey]--;
+                updateAmmo();
+                gunRecoil = 1;
+                muzzleFlash.scale.set(1.5, 1.5, 1);
+                sfx('shoot');
+                spawnDebris(camera.position.clone().add(new THREE.Vector3(.2, - .3, - .1).applyQuaternion(camera
+                    .quaternion)), '#e0c060', 2);
+                const spread = player.aiming ? w.aimSpread : w.spread;
+                for (let p = 0; p < w.pellets; p++) {
+                    const dir = new THREE.Vector3(0, 0, -1);
+                    dir.x += (Math.random() - .5) * spread * 2;
+                    dir.y += (Math.random() - .5) * spread * 2;
+                    dir.normalize();
+                    raycaster.setFromCamera(dir, camera);
+                    const eHits = raycaster.intersectObjects(enemies.map(e => e.mesh), true);
+                    const gHits = raycaster.intersectObject(terrain);
+                    let target = null;
+                    if (eHits.length && (!gHits.length || eHits[0].distance < gHits[0].distance)) { target = { type: 'enemy',
+                            hit: eHits[0] }; } else if (gHits.length) { target = { type: 'ground', hit: gHits[0] }; }
+                    drawTracer(target ? target.hit.point : raycaster.ray.at(70, new THREE.Vector3()));
+                    if (target && target.type === 'enemy') {
+                        const en = target.hit.object.userData.enemyRef;
+                        if (en) {
+                            const dmg = (w.dmg + getWpDmg() * .3);
+                            hitMarker();
+                            damageEnemy(en, dmg, target.hit.point);
+                        }
+                    }
+                }
+            }
+            const tracers = [];
+
+            function drawTracer(to) {
+                const from = camera.position.clone().add(new THREE.Vector3(.2, - .25, - .6).applyQuaternion(camera
+                    .quaternion));
+                const geo = new THREE.BufferGeometry().setFromPoints([from, to.clone()]);
+                const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xfff2c0, transparent: true,
+                    opacity: .85 }));
+                scene.add(line);
+                tracers.push({ line, life: .06 });
+            }
+
+            function updateTracers(dt) { for (let i = tracers.length - 1; i >= 0; i--) { const t = tracers[i];
+                    t.life -= dt;
+                    t.line.material.opacity = Math.max(0, t.life / .06); if (t.life <= 0) { scene.remove(t.line);
+                        tracers.splice(i, 1); } } }
+
+            function hitMarker() { const hm = document.getElementById('hitMarker');
+                hm.style.opacity = 1;
+                hm.style.transform = 'translate(-50%,-50%) scale(1.5)';
+                clearTimeout(hm._t);
+                hm._t = setTimeout(() => { hm.style.opacity = 0;
+                    hm.style.transform = 'translate(-50%,-50%) scale(0)'; }, 100); }
+
+            function floatMsg(pos, text, color) {
+                const v = pos.clone().project(camera);
+                if (v.z > 1) return;
+                const x = (v.x * .5 + .5) * window.innerWidth;
+                const y = (-v.y * .5 + .5) * window.innerHeight;
+                const el = document.createElement('div');
+                el.className = 'float-msg';
+                el.textContent = text;
+                el.style.left = x + 'px';
+                el.style.top = y + 'px';
+                el.style.color = color;
+                document.getElementById('floatTexts').appendChild(el);
+                requestAnimationFrame(() => { el.style.transform = 'translate(-50%,-60px)';
+                    el.style.opacity = '0'; });
+                setTimeout(() => el.remove(), 900);
+            }
+
+            // ============================================================
+            //  敌人系统
+            // ============================================================
+            const ENEMY_TYPES = {
+                WISP: { color: '#8a4fd9', core: '#c9a3ff', hp: 38, speed: 3.0, scale: .55, score: 12, dmg: 14,
+                    isBoss: false },
+                STALKER: { color: '#d9394f', core: '#ff8a8a', hp: 75, speed: 1.9, scale: .85, score: 18, dmg: 20,
+                    isBoss: false },
+                BEHEMOTH: { color: '#d9791f', core: '#ffcf8a', hp: 260, speed: 1.0, scale: 1.5, score: 40, dmg: 32,
+                    isBoss: false },
+                BOSS: { color: '#ff2f2f', core: '#fff2a0', hp: 1500, speed: 1.25, scale: 3.0, score: 400, dmg: 44,
+                    isBoss: true }
+            };
+
+            function createWraith(type) {
+                const g = new THREE.Group();
+                const bm = new THREE.MeshStandardMaterial({ color: type.color, transparent: true, opacity: .75,
+                    roughness: .35, metalness: .1, emissive: new THREE.Color(type.color),
+                emissiveIntensity: .22 });
+                const body = new THREE.Mesh(new THREE.SphereGeometry(type.scale, 14, 10), bm);
+                body.scale.set(1, 1.3, 1);
+                body.castShadow = true;
+                g.add(body);
+                const cm = new THREE.MeshBasicMaterial({ color: type.core });
+                const core = new THREE.Mesh(new THREE.SphereGeometry(type.scale * .4, 8, 8), cm);
+                core.position.y = type.scale * .18;
+                g.add(core);
+                const em = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                const eg = new THREE.SphereGeometry(type.scale * .09, 6, 6);
+                const el = new THREE.Mesh(eg, em);
+                el.position.set(-type.scale * .28, type.scale * .55, type.scale * .78);
+                const er = el.clone();
+                er.position.x = type.scale * .28;
+                g.add(el, er);
+                const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(type.color), transparent: true,
+                    blending: THREE.AdditiveBlending, depthWrite: false }));
+                glow.scale.set(type.scale * 3.4, type.scale * 3.4, 1);
+                g.add(glow);
+                g.userData.bodyMat = bm;
+                return g;
+            }
+
+            const enemies = [];
+            let score = 0,
+                spawnTimer = 0,
+                spawnInterval = 3.5,
+                wave = 1,
+                waveTimer = 0,
+                waveDuration = 75,
+                bannerShown = false,
+                bossFight = false,
+                bossRef = null;
+            let gamePhase = 'build',
+                buildTimer = 60;
+
+            function spawnEnemy(force) {
+                const a = Math.random() * Math.PI * 2,
+                    dist = 20 + Math.random() * 10,
+                    ex = player.x + Math.cos(a) * dist,
+                    ez = player.z + Math.sin(a) * dist;
+                let type = force || ENEMY_TYPES.WISP;
+                if (!force) { const r = Math.random(); if (wave >= 2 && r > .62) type = ENEMY_TYPES.STALKER; if (wave >=
+                        4 && r < .16) type = ENEMY_TYPES.BEHEMOTH; }
+                const mult = 1 + (wave - 1) * .15;
+                const model = createWraith(type);
+                const gy = terrainHeightAt(ex, ez),
+                    hover = 1.1 + type.scale * .35;
+                model.position.set(ex, gy + hover, ez);
+                scene.add(model);
+                const enemy = { mesh: model, hp: type.hp * mult, maxHp: type.hp * mult, speed: type.speed * (1 + (wave -
+                        1) * .04), type, phase: Math.random() * 10, hover };
+                model.traverse(o => { if (o.isMesh) o.userData.enemyRef = enemy; });
+                enemies.push(enemy);
+                if (type.isBoss) bossRef = enemy;
+            }
+
+            function damageEnemy(enemy, dmg, hitPos) {
+                enemy.hp -= dmg;
+                sfx('hit');
+                floatMsg(hitPos || enemy.mesh.position, '-' + Math.round(dmg), '#ffd76b');
+                const mat = enemy.mesh.userData.bodyMat;
+                mat.emissiveIntensity = .9;
+                setTimeout(() => { if (mat) mat.emissiveIntensity = .22; }, 80);
+                if (enemy.hp <= 0) {
+                    spawnDebris(enemy.mesh.position, enemy.type.color, 18);
+                    scene.remove(enemy.mesh);
+                    const idx = enemies.indexOf(enemy);
+                    if (idx > -1) enemies.splice(idx, 1);
+                    score += enemy.type.score;
+                    floatMsg(enemy.mesh.position, '+' + enemy.type.score + ' 💀', '#8fe38f');
+                    document.getElementById('scoreNum').textContent = '💀 ' + score;
+                    sfx('kill');
+
+                    const xpGain = 5 + enemy.type.score;
+                    const goldGain = 2 + Math.floor(enemy.type.score / 3);
+                    player.xp += xpGain;
+                    player.gold += goldGain;
+                    while (player.xp >= player.level * 100) {
+                        player.xp -= player.level * 100;
+                        player.level++;
+                        player.maxHealth += 10;
+                        player.health = Math.min(player.maxHealth, player.health + 20);
+                        unlock('lv' + player.level, '⭐ 升级', '达到Lv.' + player.level);
+                        floatMsg(new THREE.Vector3(player.x, player.y + 3, player.z), '⭐ Lv.' + player.level + '!',
+                            '#f1c40f');
+                        if (player.level === 3) unlock('realm1', '🌌 秘境解锁', '森林秘境已开放！');
+                        if (player.level === 5) unlock('realm2', '🌌 秘境解锁', '洞穴秘境已开放！');
+                        if (player.level === 8) unlock('realm3', '🌌 秘境解锁', '深渊秘境已开放！');
+                    }
+                    updateResources();
+
+                    if (activeQuest && activeQuest.type === 'kill' && !activeQuest.done) { activeQuest.progress++; if (
+                            activeQuest.progress >= activeQuest.target) activeQuest.done = true;
+                        updateQuestUI(); }
+
+                    const roll = Math.random();
+                    if (roll < .16) spawnPickup(enemy.mesh.position, 'health');
+                    else if (roll < .34) spawnPickup(enemy.mesh.position, 'ammo');
+
+                    if (enemy.type.isBoss) {
+                        player.bossDefeated = true;
+                        const shards = 3 + Math.floor(Math.random() * 3);
+                        player.artifacts += shards;
+                        player.crystals += 5;
+                        player.gold += 100;
+                        player.xp += 150;
+                        unlock('boss_kill', '👑 弑君者', '击败Boss！获得 ' + shards + ' 个法器碎片');
+                        floatMsg(enemy.mesh.position, '💎 法器碎片 x' + shards + ' +100金', '#ffd700');
+                        if (player.artifacts >= 8) {
+                            player.hasArtifact = true;
+                            unlock('artifact', '💎 法器合成', '集齐8个碎片，合成完整法器！');
+                            floatMsg(new THREE.Vector3(player.x, player.y + 3, player.z), '💎 法器合成成功！', '#d064ff');
+                        }
+                        updateResources();
+                        document.getElementById('bossWrap').style.display = 'none';
+                        bossFight = false;
+                        gamePhase = 'postboss';
+                        showWaveBanner(0, '👑 首领已被击败！');
+                        unlock('victory', '🏆 要塞守护者', '击败Boss！解锁秘境之门');
+                        setTimeout(() => { floatMsg(new THREE.Vector3(player.x, player.y + 3, player.z), '🌌 按 M 键打开秘境之门，或去找铁匠/炼丹师升级装备！', '#2ecc71'); }, 2200);
+                    }
+                    addWeaponKill();
+                }
+            }
+
+            function hitPlayer(dmg) { if (!player.alive) return;
+                player.health -= dmg;
+                document.getElementById('dmgFlash').style.opacity = 1;
+                setTimeout(() => document.getElementById('dmgFlash').style.opacity = 0, 150);
+                updateHP(); if (player.health <= 0) { player.alive = false;
+                    gameOver(); } }
+
+            function gameOver() { document.exitPointerLock();
+                document.getElementById('gameOver').style.display = 'flex';
+                document.getElementById('finalScore').textContent = '最终得分：' + score + ' · 等级：' + player.level; }
+
+            function victory() { document.exitPointerLock();
+                document.getElementById('victoryOver').style.display = 'flex';
+                document.getElementById('victoryScore').textContent = '得分：' + score + ' · 等级：' + player.level +
+                    ' · 法器碎片：' + player.artifacts;
+                unlock('victory', '🏆 要塞守护者', '击败Boss！解锁秘境之门');
+                setTimeout(() => { floatMsg(new THREE.Vector3(player.x, player.y + 3, player.z), '🌌 按 M 键打开秘境之门！',
+                        '#2ecc71'); }, 2000); }
+            document.getElementById('restartBtn').addEventListener('click', () => location.reload());
+            document.getElementById('victoryBtn').addEventListener('click', () => location.reload());
+
+            function showWaveBanner(n, t) { const el = document.getElementById('banner');
+                el.querySelector('.title').textContent = t || ('🌊 第 ' + n + ' 波');
+                el.querySelector('.sub').textContent = '暗影来袭';
+                el.classList.add('show');
+                sfx('wave');
+                clearTimeout(el._t);
+                el._t = setTimeout(() => el.classList.remove('show'), 2200); }
+
+            // ============================================================
+            //  哨兵盟友
+            // ============================================================
+            let allyHired = false;
+            const companions = [];
+
+            function hireAlly() {
+                if (allyHired) return;
+                if (player.wood < 25) { floatMsg(new THREE.Vector3(player.x, player.y + 1, player.z), '需要25木材',
+                        '#ff6b4a'); return; }
+                player.wood -= 25;
+                updateResources();
+                allyHired = true;
+                sfx('tower');
+                const mesh = createWraith({ color: '#3fd9c9', core: '#c8fff2', scale: .5 });
+                const gy = terrainHeightAt(player.x, player.z);
+                mesh.position.set(player.x + 1.2, gy + 1.8, player.z + 1.2);
+                scene.add(mesh);
+                companions.push({ mesh, cd: 0, hover: 1.6, phase: Math.random() * 10 });
+                unlock('ally', '🛡️ 哨兵盟友', '雇佣了第一只哨兵！');
+                floatMsg(new THREE.Vector3(player.x, player.y + 2, player.z), '🛡️ 哨兵已加入', '#5dade2');
+            }
+
+            function updateCompanions(dt) { for (const c of companions) {
+                    const back = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
+                    const side = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+                    const tx = player.x + back.x * 2.4 + side.x * 1.1;
+                    const tz = player.z + back.z * 2.4 + side.z * 1.1;
+                    c.mesh.position.x += (tx - c.mesh.position.x) * Math.min(1, dt * 3);
+                    c.mesh.position.z += (tz - c.mesh.position.z) * Math.min(1, dt * 3);
+                    c.phase += dt * 2;
+                    const gy = terrainHeightAt(c.mesh.position.x, c.mesh.position.z) + c.hover;
+                    c.mesh.position.y = gy + Math.sin(c.phase) * .15;
+                    c.cd -= dt;
+                    if (c.cd <= 0) {
+                        let nearest = null,
+                            nd = 15;
+                        for (const e of enemies) {
+                            const d = Math.hypot(e.mesh.position.x - c.mesh.position.x, e.mesh.position.z - c.mesh
+                                .position.z);
+                            if (d < nd) { nd = d;
+                                nearest = e; }
+                        }
+                        if (nearest) {
+                            c.mesh.lookAt(nearest.mesh.position.x, c.mesh.position.y, nearest.mesh.position.z);
+                            const from = c.mesh.position.clone();
+                            from.y += .5;
+                            drawAllyTracer(from, nearest.mesh.position);
+                            damageEnemy(nearest, 9 + Math.floor(player.level / 2), nearest.mesh.position);
+                            c.cd = .9;
+                        }
+                    }
+                } }
+
+            function drawAllyTracer(from, to) {
+                const geo = new THREE.BufferGeometry().setFromPoints([from.clone(), to.clone()]);
+                const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x6ff7e0, transparent: true,
+                    opacity: .7 }));
+                scene.add(line);
+                tracers.push({ line, life: .08 });
+            }
+
+            // ============================================================
+            //  任务系统
+            // ============================================================
+            let activeQuest = null;
+
+            function assignQuest() {
+                if (activeQuest && !activeQuest.done) { floatMsg(new THREE.Vector3(player.x, player.y + 1, player.z),
+                        '任务进行中', '#c9a3ff'); return; }
+                const pool = [
+                    { type: 'kill', target: 5 + wave, progress: 0, done: false, text: '击杀 ' + (5 + wave) +
+                            ' 只暗影生物', reward: { wood: 20, gold: 30, xp: 40 } },
+                    { type: 'wood', target: 8, progress: 0, done: false, text: '采集 8 份木材', reward: { wood: 5,
+                            gold: 15, xp: 20 } }
+                ];
+                activeQuest = pool[Math.floor(Math.random() * pool.length)];
+                updateQuestUI();
+                floatMsg(new THREE.Vector3(player.x, player.y + 2, player.z), '📜 新任务已接取', '#c9a3ff');
+            }
+
+            function updateQuestUI() { const el = document.getElementById('questInfo'); if (!activeQuest) { el.style
+                        .display = 'none'; return; }
+                el.style.display = 'block';
+                el.textContent = '📜 ' + activeQuest.text + '（' + activeQuest.progress + '/' + activeQuest.target +
+                    '）' + (activeQuest.done ? ' ✅' : ''); }
+
+            function claimQuest() { if (!activeQuest || !activeQuest.done) { floatMsg(new THREE.Vector3(player.x, player
+                        .y + 1, player.z), '任务未完成', '#ff6b4a'); return; }
+                player.wood += activeQuest.reward.wood || 0;
+                player.gold += activeQuest.reward.gold || 0;
+                player.xp += activeQuest.reward.xp || 0;
+                updateResources();
+                floatMsg(new THREE.Vector3(player.x, player.y + 1.5, player.z), '📜 任务完成！', '#8fe38f');
+                unlock('quest_done', '📜 任务达人', '完成首次任务');
+                activeQuest = null;
+                updateQuestUI();
+                closePanel(); }
+
+            // ============================================================
+            //  秘境系统
+            // ============================================================
+            const realms = [
+                { id: 'forest', name: '🌳 森林秘境', levelReq: 3, desc: '击败树精守卫，获得木材与生命晶石',
+                reward: { wood: 30, crystals: 3, xp: 60 } },
+                { id: 'cave', name: '🕳️ 洞穴秘境', levelReq: 5, desc: '深入洞穴击败影蝠，获得晶体与暗影精华',
+                reward: { wood: 20, crystals: 6, xp: 80 } },
+                { id: 'abyss', name: '🌀 深渊秘境', levelReq: 8, desc: '挑战深渊领主，获得法器碎片与大量奖励',
+                reward: { wood: 40, crystals: 10, xp: 150, artifacts: 2 } }
+            ];
+            let realmOpen = false,
+                realmEnemies = [],
+                inRealm = false;
+
+            function openRealmPanel() {
+                if (!player.bossDefeated) { floatMsg(new THREE.Vector3(player.x, player.y + 2, player.z),
+                        '⚔️ 先击败Boss解锁秘境！', '#ff6b4a'); return; }
+                realmOpen = true;
+                document.exitPointerLock();
+                const list = document.getElementById('realmList');
+                list.innerHTML = '';
+                for (const r of realms) {
+                    const unlocked = player.level >= r.levelReq;
+                    const div = document.createElement('div');
+                    div.className = 'realm-btn' + (unlocked ? '' : ' locked');
+                    div.innerHTML =
+                        `<span><span class="rname">${r.name}</span><br><span style="font-size:11px;color:#888;">${r.desc}</span></span><span class="rlevel">${unlocked ? '✅ 可进入' : '🔒 Lv.'+r.levelReq+'解锁'}</span>`;
+                    if (unlocked) { div.onclick = () => enterRealm(r); }
+                    list.appendChild(div);
+                }
+                document.getElementById('realmPanel').style.display = 'flex';
+            }
+
+            function closeRealmPanel() { realmOpen = false;
+                document.getElementById('realmPanel').style.display = 'none';
+                tryLock(); }
+            document.getElementById('realmClose').addEventListener('click', closeRealmPanel);
+
+            function enterRealm(realm) {
+                if (inRealm) return;
+                inRealm = true;
+                currentRealm = realm;
+                closeRealmPanel();
+                enterRealmVisual(REALM_THEMES[realm.id] || REALM_THEMES.forest);
+                floatMsg(new THREE.Vector3(player.x, player.y + 2, player.z), '🌀 进入 ' + realm.name, '#2ecc71');
+                showWaveBanner(0, '🌀 ' + realm.name);
+                const count = 4 + Math.floor(realm.levelReq / 2);
+                for (let i = 0; i < count; i++) {
+                    setTimeout(() => {
+                        if (!inRealm) return;
+                        const a = Math.random() * Math.PI * 2,
+                            dist = 9 + Math.random() * 6;
+                        const ex = realmCenter.x + Math.cos(a) * dist,
+                            ez = realmCenter.z + Math.sin(a) * dist;
+                        const type = realm.levelReq >= 8 ? ENEMY_TYPES.BEHEMOTH : (realm.levelReq >= 5 ? ENEMY_TYPES
+                            .STALKER : ENEMY_TYPES.WISP);
+                        const model = createWraith(type);
+                        const gy = terrainHeightAt(ex, ez),
+                            hover = 1.1 + type.scale * .35;
+                        model.position.set(ex, gy + hover, ez);
+                        scene.add(model);
+                        const enemy = { mesh: model, hp: type.hp * (1 + realm.levelReq * .1), maxHp: type.hp * (1 +
+                                realm.levelReq * .1), speed: type.speed * (1 + realm.levelReq * .03), type,
+                            phase: Math.random() * 10, hover, isRealmEnemy: true };
+                        model.traverse(o => { if (o.isMesh) o.userData.enemyRef = enemy; });
+                        realmEnemies.push(enemy);
+                        enemies.push(enemy);
+                    }, i * 400);
+                }
+                setTimeout(() => { endRealm(realmEnemies.length === 0); }, 30000);
+            }
+
+            // ============================================================
+            //  秘境视觉
+            // ============================================================
+            const REALM_THEMES = {
+                forest: { fog: '#173322', pillar: '#4fd97a', light: '#8fffb0' },
+                cave: { fog: '#241238', pillar: '#a34fd9', light: '#c9a3ff' },
+                abyss: { fog: '#330a0a', pillar: '#ff3b3b', light: '#ff8a6a' }
+            };
+            let realmProps = [],
+                realmLight = null,
+                realmCenter = null,
+                currentRealm = null;
+            let savedFog = null,
+                savedSky = null;
+
+            function enterRealmVisual(theme) {
+                savedFog = { color: scene.fog.color.clone(), near: scene.fog.near, far: scene.fog.far };
+                savedSky = skyMesh.material.color.clone();
+                scene.fog.color.set(theme.fog);
+                scene.fog.near = 6;
+                scene.fog.far = 38;
+                skyMesh.material.color.set(theme.fog);
+
+                realmLight = new THREE.PointLight(theme.light, 1.5, 42);
+                realmLight.position.set(player.x, player.y + 6, player.z);
+                scene.add(realmLight);
+                realmProps.push(realmLight);
+
+                realmCenter = new THREE.Vector3(player.x, 0, player.z);
+                const ringCount = 14,
+                    radius = 15;
+                for (let i = 0; i < ringCount; i++) {
+                    const ang = (i / ringCount) * Math.PI * 2;
+                    const px = realmCenter.x + Math.cos(ang) * radius,
+                        pz = realmCenter.z + Math.sin(ang) * radius;
+                    const gy = terrainHeightAt(px, pz);
+                    const pillar = new THREE.Mesh(
+                        new THREE.CylinderGeometry(.35, .5, 5 + Math.random() * 3, 6),
+                        new THREE.MeshStandardMaterial({ color: theme.pillar, emissive: new THREE.Color(theme
+                                .pillar), emissiveIntensity: .8, roughness: .4 })
+                    );
+                    pillar.position.set(px, gy + 2.5, pz);
+                    pillar.castShadow = true;
+                    scene.add(pillar);
+                    realmProps.push(pillar);
+                    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(theme.pillar),
+                        transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+                    glow.scale.set(4.2, 4.2, 1);
+                    glow.position.set(px, gy + 4.5, pz);
+                    scene.add(glow);
+                    realmProps.push(glow);
+                }
+                const circle = new THREE.Mesh(
+                    new THREE.RingGeometry(radius - .6, radius + .6, 48),
+                    new THREE.MeshBasicMaterial({ color: theme.pillar, transparent: true, opacity: .55, side: THREE
+                            .DoubleSide })
+                );
+                circle.rotation.x = -Math.PI / 2;
+                circle.position.set(realmCenter.x, terrainHeightAt(realmCenter.x, realmCenter.z) + .08, realmCenter
+                    .z);
+                scene.add(circle);
+                realmProps.push(circle);
+            }
+
+            function exitRealmVisual() {
+                if (savedFog) { scene.fog.color.copy(savedFog.color);
+                    scene.fog.near = savedFog.near;
+                    scene.fog.far = savedFog.far; }
+                if (savedSky) skyMesh.material.color.copy(savedSky);
+                realmProps.forEach(p => scene.remove(p));
+                realmProps = [];
+                realmLight = null;
+            }
+
+            function endRealm(success) {
+                if (!inRealm) return;
+                inRealm = false;
+                realmEnemies.forEach(e => { const idx = enemies.indexOf(e); if (idx > -1) enemies.splice(idx, 1);
+                    scene.remove(e.mesh); });
+                realmEnemies = [];
+                exitRealmVisual();
+                if (success && currentRealm) {
+                    const realm = currentRealm;
+                    player.wood += realm.reward.wood || 0;
+                    player.crystals += realm.reward.crystals || 0;
+                    player.xp += realm.reward.xp || 0;
+                    player.gold += 20;
+                    if (realm.reward.artifacts) player.artifacts += realm.reward.artifacts;
+                    updateResources();
+                    floatMsg(new THREE.Vector3(player.x, player.y + 2, player.z), '🌀 秘境通关！', '#2ecc71');
+                    unlock('realm_done', '🌀 秘境探索者', '完成秘境挑战');
+                } else {
+                    floatMsg(new THREE.Vector3(player.x, player.y + 2, player.z), '⏳ 秘境时间到，传送出秘境',
+                        '#ff6b4a');
+                }
+                currentRealm = null;
+            }
+
+            const origDamage = damageEnemy;
+            damageEnemy = function(enemy, dmg, hitPos) {
+                origDamage(enemy, dmg, hitPos);
+                if (enemy.isRealmEnemy) {
+                    const idx = realmEnemies.indexOf(enemy);
+                    if (idx > -1) realmEnemies.splice(idx, 1);
+                    if (realmEnemies.length === 0 && inRealm) endRealm(true);
+                }
+            };
+
+            // ============================================================
+            //  铁匠系统
+            // ============================================================
+            function openSmith() {
+                document.exitPointerLock();
+                const body = document.getElementById('npcBody');
+                body.innerHTML = `
+              <div style="font-size:12px;color:#b8b0a4;margin-bottom:8px;">🔮 晶体: <b style="color:#f1c40f;">${player.crystals}</b>　💎 法器碎片: <b style="color:#f1c40f;">${player.artifacts}</b></div>
+              <button class="npc-btn green" ${player.crystals>=3?'':'disabled'} onclick="window.craftWeapon()">⚔️ 炼制武器 (+5伤害)　(3晶体)</button>
+              <button class="npc-btn purple" ${player.crystals>=5?'':'disabled'} onclick="window.craftArtifact()">💎 炼制法器 (解锁秘境)　(5晶体)</button>
+              <button class="npc-btn gold" ${player.artifacts>=8?'':'disabled'} onclick="window.synthesizeArtifact()">💎 合成完整法器　(8碎片)</button>
+              <div style="font-size:11px;color:#888;margin-top:8px;">武器永久+5伤害 · 法器解锁高级秘境 · 碎片合成完整法器</div>
+            `;
+                document.getElementById('npcTitle').textContent = '🔥 铁匠·奥丁';
+                document.getElementById('npcDesc').textContent = '用晶体与法器碎片打造强力装备。';
+                document.getElementById('npcPanel').style.display = 'flex';
+                panelOpen = true;
+            }
+            window.craftWeapon = function() {
+                if (player.crystals < 3) return;
+                player.crystals -= 3;
+                player.dmgBonus += 5;
+                updateResources();
+                sfx('craft');
+                floatMsg(new THREE.Vector3(player.x, player.y + 2, player.z), '⚔️ 武器强化 +5伤害！', '#f1c40f');
+                unlock('craft_weapon', '⚔️ 炼器师', '首次炼制武器');
+                document.getElementById('wpDmg').textContent = getWpDmg();
+                closePanel();
+            };
+            window.craftArtifact = function() {
+                if (player.crystals < 5) return;
+                player.crystals -= 5;
+                player.hasArtifact = true;
+                updateResources();
+                sfx('craft');
+                floatMsg(new THREE.Vector3(player.x, player.y + 2, player.z), '💎 法器炼制成功！', '#d064ff');
+                unlock('craft_artifact', '💎 法器大师', '炼制了法器');
+                closePanel();
+            };
+            window.synthesizeArtifact = function() {
+                if (player.artifacts < 8) return;
+                player.artifacts -= 8;
+                player.hasArtifact = true;
+                updateResources();
+                sfx('craft');
+                floatMsg(new THREE.Vector3(player.x, player.y + 2, player.z), '💎 完整法器合成成功！', '#ffd700');
+                unlock('synthesize_artifact', '💎 法器合成', '合成完整法器！');
+                closePanel();
+            };
+
+            // ============================================================
+            //  炼丹师系统
+            // ============================================================
+            function openAlchemist() {
+                document.exitPointerLock();
+                const body = document.getElementById('npcBody');
+                body.innerHTML = `
+              <div style="font-size:12px;color:#b8b0a4;margin-bottom:8px;">🪵 木材: <b style="color:#f1c40f;">${player.wood}</b>　⚗️ 丹药: <b style="color:#f1c40f;">${player.pills}</b></div>
+              <button class="npc-btn green" ${player.wood>=8?'':'disabled'} onclick="window.craftPill()">⚗️ 炼制生命丹药　(8木材)</button>
+              <button class="npc-btn purple" ${player.wood>=15?'':'disabled'} onclick="window.craftGoldPill()">✨ 炼制经验丹药　(15木材)</button>
+              <div style="font-size:11px;color:#888;margin-top:8px;">生命丹药恢复50生命 · 经验丹药获得60经验</div>
+            `;
+                document.getElementById('npcTitle').textContent = '⚗️ 炼丹师·艾琳';
+                document.getElementById('npcDesc').textContent = '用木材炼制丹药，恢复生命或获取经验。';
+                document.getElementById('npcPanel').style.display = 'flex';
+                panelOpen = true;
+            }
+            window.craftPill = function() {
+                if (player.wood < 8) return;
+                player.wood -= 8;
+                player.pills += 1;
+                updateResources();
+                sfx('craft');
+                floatMsg(new THREE.Vector3(player.x, player.y + 2, player.z), '⚗️ 生命丹药 +1', '#5dade2');
+                closePanel();
+            };
+            window.craftGoldPill = function() {
+                if (player.wood < 15) return;
+                player.wood -= 15;
+                player.xp += 60;
+                updateResources();
+                sfx('craft');
+                floatMsg(new THREE.Vector3(player.x, player.y + 2, player.z), '✨ 经验 +60', '#f1c40f');
+                while (player.xp >= player.level * 100) {
+                    player.xp -= player.level * 100;
+                    player.level++;
+                    player.maxHealth += 10;
+                    player.health = Math.min(player.maxHealth, player.health + 20);
+                    unlock('lv' + player.level, '⭐ 升级', '达到Lv.' + player.level);
+                    floatMsg(new THREE.Vector3(player.x, player.y + 3, player.z), '⭐ Lv.' + player.level + '!', '#f1c40f');
+                }
+                updateResources();
+                closePanel();
+            };
+
+            function usePill() {
+                if (player.pills <= 0) { floatMsg(new THREE.Vector3(player.x, player.y + 1, player.z), '没有丹药',
+                        '#ff6b4a'); return; }
+                player.pills--;
+                player.health = Math.min(player.maxHealth, player.health + 50);
+                updateHP();
+                updateResources();
+                floatMsg(new THREE.Vector3(player.x, player.y + 1.5, player.z), '💊 使用丹药 +50生命', '#5dade2');
+            }
+
+            // ============================================================
+            //  商人系统
+            // ============================================================
+            function openMerchant() {
+                document.exitPointerLock();
+                const body = document.getElementById('npcBody');
+                body.innerHTML = `
+              <div style="font-size:12px;color:#b8b0a4;margin-bottom:8px;">🪵 木材: <b style="color:#f1c40f;">${player.wood}</b>　💰 金币: <b style="color:#f1c40f;">${player.gold}</b></div>
+              <button class="npc-btn" onclick="window.buyAmmo()">🔫 补充弹药　(8木材)</button>
+              <button class="npc-btn" onclick="window.buyHeal()">❤️ 治疗包 +50　(10木材)</button>
+              <div style="font-size:11px;color:#888;margin-top:8px;">用木材换取弹药和治疗包。</div>
+            `;
+                document.getElementById('npcTitle').textContent = '💰 流浪商人';
+                document.getElementById('npcDesc').textContent = '用木材换取战斗补给。';
+                document.getElementById('npcPanel').style.display = 'flex';
+                panelOpen = true;
+            }
+            window.buyAmmo = function() {
+                if (player.wood < 8) return;
+                player.wood -= 8;
+                player.ammoByWeapon[currentWeaponKey] = WEAPONS[currentWeaponKey].maxAmmo;
+                updateAmmo();
+                updateResources();
+                floatMsg(new THREE.Vector3(player.x, player.y + 1, player.z), '🔫 弹药补满', '#ffd76b');
+                closePanel();
+            };
+            window.buyHeal = function() {
+                if (player.wood < 10) return;
+                player.wood -= 10;
+                player.health = Math.min(player.maxHealth, player.health + 50);
+                updateHP();
+                updateResources();
+                floatMsg(new THREE.Vector3(player.x, player.y + 1, player.z), '❤️ +50生命', '#ff8a6a');
+                closePanel();
+            };
+
+            // ============================================================
+            //  NPC交互 (修复树木检测 + A/D方向)
+            // ============================================================
+            let interactTarget = null,
+                panelOpen = false;
+
+            function updateInteraction() {
+                if (!locked || panelOpen) { hidePrompt();
+                    interactTarget = null; return; }
+
+                // 每帧更新射线方向
+                raycaster.setFromCamera({ x: 0, y: 0 }, camera);
+
+                let interactables = [];
+                harvestTrees.forEach(tree => {
+                    tree.children.forEach(child => {
+                        if (child.isMesh || child.isSprite) {
+                            interactables.push(child);
+                        }
+                    });
+                });
+                npcs.forEach(n => interactables.push(n.mesh));
+
+                const hits = raycaster.intersectObjects(interactables, true);
+                if (hits.length && hits[0].distance < 5.8) {
+                    let obj = hits[0].object;
+                    if (obj.userData && obj.userData.treeRef) {
+                        interactTarget = obj.userData.treeRef;
+                        showPrompt(obj.userData.treeRef.userData.interactLabel || '按 E 采集木材');
+                        return;
+                    }
+                    let npcTarget = obj;
+                    while (npcTarget && !npcTarget.userData.npcId) npcTarget = npcTarget.parent;
+                    if (npcTarget && npcTarget.userData.npcId) {
+                        interactTarget = npcTarget;
+                        showPrompt(npcTarget.userData.interactLabel || '按 E 互动');
+                        return;
+                    }
+                }
+                interactTarget = null;
+                hidePrompt();
+            }
+
+            function showPrompt(text) { const el = document.getElementById('interactPrompt');
+                el.textContent = text;
+                el.style.opacity = 1; }
+
+            function hidePrompt() { document.getElementById('interactPrompt').style.opacity = 0; }
+
+            function handleInteract(target) {
+                if (target.userData && target.userData.isTree) {
+                    chopTree(target);
+                    return;
+                }
+                const id = target.userData.npcId;
+                if (id === 'merchant') openMerchant();
+                else if (id === 'ally') hireAlly();
+                else if (id === 'quest') {
+                    if (activeQuest && activeQuest.done) claimQuest();
+                    else if (!activeQuest) assignQuest();
+                    else floatMsg(new THREE.Vector3(player.x, player.y + 1, player.z), '任务进行中...', '#c9a3ff');
+                } else if (id === 'smith') openSmith();
+                else if (id === 'alchemist') openAlchemist();
+            }
+
+            function closePanel() { panelOpen = false;
+                document.getElementById('npcPanel').style.display = 'none';
+                tryLock(); }
+            document.getElementById('npcClose').addEventListener('click', closePanel);
+
+            // ============================================================
+            //  输入控制 (修复A/D方向)
+            // ============================================================
+            const dom = renderer.domElement;
+            let locked = false;
+
+            function tryLock() { initAudio();
+                dom.requestPointerLock(); }
+            document.getElementById('startBtn').addEventListener('click', tryLock);
+
+            document.addEventListener('pointerlockchange', () => {
+                locked = document.pointerLockElement === dom;
+                if (locked) {
+                    document.getElementById('overlay').style.display = 'none';
+                    if (panelOpen) { panelOpen = false;
+                        document.getElementById('npcPanel').style.display = 'none'; }
+                    if (realmOpen) { realmOpen = false;
+                        document.getElementById('realmPanel').style.display = 'none'; }
+                    renderer.render(scene, camera);
+                } else if (player.alive && !panelOpen && !realmOpen) {
+                    document.getElementById('overlay').style.display = 'flex';
+                    document.getElementById('overlay').querySelector('.btn').textContent = '▶️ 继续';
+                    document.getElementById('overlay').querySelector('.btn').onclick = tryLock;
+                    document.getElementById('overlay').querySelector('h1').textContent = '⏸️ 已暂停';
+                    document.getElementById('overlay').querySelector('h2').textContent = '';
+                    document.getElementById('overlay').querySelectorAll('p').forEach(p => p.style.display = 'none');
+                }
+            });
+
+            // ★★★ 修复 A/D 方向：重新定义 right 向量 ★★★
+            // forward = (-sin(yaw), 0, -cos(yaw)) 即看向 -Z
+            // right = (cos(yaw), 0, -sin(yaw))
+            document.addEventListener('mousemove', e => {
+                if (!locked) return;
+                player.yaw -= e.movementX * .0022;
+                player.pitch -= e.movementY * .0022;
+                player.pitch = Math.max(-Math.PI / 2 + .05, Math.min(Math.PI / 2 - .05, player.pitch));
+            });
+
+            dom.addEventListener('mousedown', e => {
+                if (!locked) return;
+                if (e.button === 0) { mouseDown = true; if (!WEAPONS[currentWeaponKey].auto) shoot(); }
+                if (e.button === 2) { player.aiming = true;
+                    document.getElementById('crosshair').classList.add('aiming'); }
+            });
+            dom.addEventListener('mouseup', e => {
+                if (e.button === 0) mouseDown = false;
+                if (e.button === 2) { player.aiming = false;
+                    document.getElementById('crosshair').classList.remove('aiming'); }
+            });
+            dom.addEventListener('contextmenu', e => e.preventDefault());
+
+            // ============================================================
+            //  小地图
+            // ============================================================
+            const miniCanvas = document.getElementById('minimap');
+            const miniCtx = miniCanvas.getContext('2d');
+
+            function drawMinimap() {
+                miniCtx.clearRect(0, 0, 120, 120);
+                miniCtx.fillStyle = 'rgba(20,14,8,.35)';
+                miniCtx.beginPath();
+                miniCtx.arc(60, 60, 58, 0, Math.PI * 2);
+                miniCtx.fill();
+                const scale = 120 / 70;
+                miniCtx.save();
+                miniCtx.translate(60, 60);
+                miniCtx.rotate(-player.yaw);
+                miniCtx.fillStyle = '#e74c3c';
+                for (const e of enemies) {
+                    const dx = (e.mesh.position.x - player.x) * scale,
+                        dz = (e.mesh.position.z - player.z) * scale;
+                    if (Math.hypot(dx, dz) < 56) {
+                        miniCtx.beginPath();
+                        miniCtx.arc(dx, dz, e.type.isBoss ? 5 : 3, 0, Math.PI * 2);
+                        miniCtx.fill();
+                    }
+                }
+                miniCtx.fillStyle = '#ffd76b';
+                for (const t of harvestTrees) {
+                    const dx = (t.position.x - player.x) * scale,
+                        dz = (t.position.z - player.z) * scale;
+                    if (Math.hypot(dx, dz) < 56) { miniCtx.beginPath();
+                        miniCtx.arc(dx, dz, 2, 0, Math.PI * 2);
+                        miniCtx.fill(); }
+                }
+                miniCtx.fillStyle = '#5dade2';
+                for (const n of npcs) {
+                    const dx = (n.mesh.position.x - player.x) * scale,
+                        dz = (n.mesh.position.z - player.z) * scale;
+                    if (Math.hypot(dx, dz) < 56) { miniCtx.fillRect(dx - 2, dz - 2, 4, 4); }
+                }
+                miniCtx.restore();
+                miniCtx.fillStyle = '#f1c40f';
+                miniCtx.beginPath();
+                miniCtx.moveTo(60, 53);
+                miniCtx.lineTo(55, 68);
+                miniCtx.lineTo(65, 68);
+                miniCtx.closePath();
+                miniCtx.fill();
+            }
+
+            // ============================================================
+            //  引导消息
+            // ============================================================
+            function updateGuide(msg, highlight) {
+                const el = document.getElementById('guideMsg');
+                if (msg) { el.innerHTML = msg;
+                    el.style.opacity = 1; } else { el.style.opacity = 0; }
+            }
+
+            // ============================================================
+            //  主循环
+            // ============================================================
+            const clock = new THREE.Clock();
+            const SPEED = 5.6,
+                JUMP_V = 6.4,
+                GRAVITY = 17;
+            const BASE_FOV = 75,
+                AIM_FOV = 52;
+            let footstepTimer = 0,
+                walkTimer = 0,
+                idleTimer = 0;
+
+            function updatePlayer(dt) {
+                const fwd = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw)).multiplyScalar(-1);
+                // ★★★ 修复：正确的 right 向量 = (cos(yaw), 0, -sin(yaw)) ★★★
+                const rgt = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+
+                let mx = 0,
+                    mz = 0;
+                if (keys['KeyW']) { mx += fwd.x;
+                    mz += fwd.z; }
+                if (keys['KeyS']) { mx -= fwd.x;
+                    mz -= fwd.z; }
+                if (keys['KeyA']) { mx -= rgt.x;
+                    mz -= rgt.z; } // A = 左移
+                if (keys['KeyD']) { mx += rgt.x;
+                    mz += rgt.z; } // D = 右移
+
+                const len = Math.hypot(mx, mz),
+                    moving = len > .01;
+                if (moving) { mx /= len;
+                    mz /= len; }
+                const speed = player.aiming ? SPEED * .55 : SPEED;
+                player.x += mx * speed * dt;
+                player.z += mz * speed * dt;
+                player.x = Math.max(-TERRAIN_HALF + 2, Math.min(TERRAIN_HALF - 2, player.x));
+                player.z = Math.max(-TERRAIN_HALF + 2, Math.min(TERRAIN_HALF - 2, player.z));
+
+                if (keys['Space'] && player.grounded) { player.velY = JUMP_V;
+                    player.grounded = false;
+                    sfx('jump'); }
+                player.velY -= GRAVITY * dt;
+                player.y += player.velY * dt;
+                const gy = getGroundY(player.x, player.z) + 1.7;
+                if (player.y <= gy) { player.y = gy;
+                    player.velY = 0;
+                    player.grounded = true; }
+
+                camera.position.set(player.x, player.y, player.z);
+                camera.rotation.order = 'YXZ';
+                camera.rotation.y = player.yaw;
+                camera.rotation.x = player.pitch;
+
+                const tf = player.aiming ? AIM_FOV : BASE_FOV;
+                camera.fov += (tf - camera.fov) * Math.min(1, dt * 10);
+                camera.updateProjectionMatrix();
+
+                if (moving && player.grounded) {
+                    walkTimer += dt * 10;
+                    gunGroup.position.x = Math.sin(walkTimer * .5) * .02;
+                    gunGroup.position.y = Math.abs(Math.cos(walkTimer)) * .015;
+                    footstepTimer -= dt;
+                    if (footstepTimer <= 0) { sfx('shoot');
+                        footstepTimer = .32; }
+                } else {
+                    idleTimer += dt * 2;
+                    gunGroup.position.x += (0 - gunGroup.position.x) * dt * 5;
+                    gunGroup.position.y = -Math.sin(idleTimer) * .006;
+                }
+
+                if (mouseDown && WEAPONS[currentWeaponKey].auto) {
+                    player.fireCD -= dt;
+                    if (player.fireCD <= 0) { shoot();
+                        player.fireCD = WEAPONS[currentWeaponKey].fireRate; }
+                }
+                if (player.fireCD > 0) player.fireCD -= dt;
+            }
+
+            function updateEnemies(dt) {
+                for (const e of enemies) {
+                    const dx = player.x - e.mesh.position.x,
+                        dz = player.z - e.mesh.position.z;
+                    const d = Math.hypot(dx, dz);
+                    if (d > .15) { e.mesh.position.x += (dx / d) * e.speed * dt;
+                        e.mesh.position.z += (dz / d) * e.speed * dt; }
+                    e.phase += dt * 2.2;
+                    const gy = terrainHeightAt(e.mesh.position.x, e.mesh.position.z) + e.hover;
+                    e.mesh.position.y = gy + Math.sin(e.phase) * .18;
+                    e.mesh.lookAt(player.x, e.mesh.position.y, player.z);
+                    if (d < (e.type.scale + .6)) hitPlayer(e.type.dmg * dt);
+                }
+                if (bossFight) document.getElementById('bossBar').style.width = bossRef ? Math.max(0, bossRef.hp / bossRef
+                    .maxHp * 100) + '%' : '0%';
+            }
+
+            function updateSpawning(dt) {
+                if (gamePhase === 'build') {
+                    buildTimer -= dt;
+                    document.getElementById('phaseInfo').innerHTML =
+                        '<span class="hl">🌞 建造阶段</span> · <span class="hl2" id="phaseTimer">' + Math.ceil(
+                        buildTimer) + 's</span>';
+                    updateGuide('🔨 <span class="hl">建造阶段</span> · 靠近 <span class="hl2">金色树木</span> 按 <span class="hl2">E</span> 采集木材');
+                    if (buildTimer <= 0) { gamePhase = 'defend';
+                        wave = 1;
+                        waveTimer = 0;
+                        spawnInterval = 3.5;
+                        bannerShown = false;
+                        showWaveBanner(wave); }
+                    return;
+                }
+                if (gamePhase === 'defend') {
+                    if (!bannerShown) { bannerShown = true;
+                        showWaveBanner(wave); }
+                    waveTimer += dt;
+                    spawnTimer += dt;
+                    if (spawnTimer >= spawnInterval && !bossFight) { spawnTimer = 0;
+                        const maxEn = 18 + Math.floor(wave * 1.5); if (enemies.length < maxEn) spawnEnemy(); }
+                    document.getElementById('phaseInfo').innerHTML =
+                        '<span class="hl">🌙 第 ' + wave + ' 波</span> · <span class="hl2" id="phaseTimer">' + Math.ceil(
+                            waveDuration - waveTimer) + 's</span> · 敌人 ' + enemies.length;
+                    updateGuide('⚔️ <span class="hl">第 ' + wave + ' 波</span> · 消灭暗影生物 · 击败 <span class="hl2">Boss</span> 可获得法器碎片');
+                    if (waveTimer >= waveDuration && enemies.length === 0 && !bossFight) {
+                        wave++;
+                        waveTimer = 0;
+                        if (wave >= 5) {
+                            gamePhase = 'boss';
+                            bossFight = true;
+                            document.getElementById('bossWrap').style.display = 'block';
+                            showWaveBanner(0, '👹 首领降临');
+                            sfx('boss');
+                            spawnEnemy(ENEMY_TYPES.BOSS);
+                            document.getElementById('phaseInfo').innerHTML =
+                                '<span class="hl" style="color:#ff5b3b;">👹 Boss 战！</span>';
+                            updateGuide('👹 <span class="hl" style="color:#ff5b3b;">Boss 降临！</span> · 集中火力击杀 · 掉落 <span class="hl2">法器碎片</span>');
+                            return;
+                        } else { spawnInterval = Math.max(.7, spawnInterval - .2);
+                            showWaveBanner(wave);
+                            sfx('wave');
+                            player.gold += 20 + wave * 5;
+                            player.xp += 15 + wave * 4;
+                            updateResources();
+                            floatMsg(new THREE.Vector3(player.x, player.y + 3, player.z), '🌊 波次奖励 +' + (20 + wave *
+                                5) + '金', '#f1c40f'); }
+                    }
+                }
+                if (gamePhase === 'boss') {
+                    if (bossRef) document.getElementById('bossBar').style.width = Math.max(0, bossRef.hp / bossRef
+                        .maxHp * 100) + '%';
+                }
+            }
+
+            function updateGun(dt) { gunRecoil = Math.max(0, gunRecoil - dt * 7);
+                gunGroup.position.z = gunRecoil * .12; if (muzzleFlash.scale.x > 0) { muzzleFlash.scale.x = Math.max(0,
+                        muzzleFlash.scale.x - dt * 14);
+                    muzzleFlash.scale.y = muzzleFlash.scale.x; } }
+
+            function updateDust(dt) {
+                const arr = dustPts.geometry.attributes.position.array;
+                for (let i = 0; i < DUST_N; i++) {
+                    arr[i * 3 + 1] += dustVel[i] * dt;
+                    if (arr[i * 3 + 1] - player.y > 10) {
+                        arr[i * 3 + 1] = player.y - 1;
+                        arr[i * 3] = player.x + (Math.random() - .5) * 55;
+                        arr[i * 3 + 2] = player.z + (Math.random() - .5) * 55;
+                    }
+                }
+                dustPts.geometry.attributes.position.needsUpdate = true;
+            }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                const dt = Math.min(.05, clock.getDelta());
+
+                if (locked && player.alive) {
+                    updatePlayer(dt);
+                    updateEnemies(dt);
+                    updateSpawning(dt);
+                    updateReload(dt);
+                    updatePickups(dt);
+                    updateCompanions(dt);
+                    updateInteraction();
+                }
+                updateGun(dt);
+                updateTracers(dt);
+                updateDebris(dt);
+                updateDust(dt);
+                drawMinimap();
+
+                sunGlow.position.copy(sun.position).normalize().multiplyScalar(260);
+                sun.target.position.set(player.x, 0, player.z);
+                renderer.render(scene, camera);
+            }
+
+            // ============================================================
+            //  启动
+            // ============================================================
+            updateHP();
+            updateAmmo();
+            updateResources();
+            document.getElementById('wpLv').textContent = player.weaponLevel;
+            document.getElementById('wpDmg').textContent = getWpDmg();
+            document.getElementById('wpRate').textContent = getWpRate().toFixed(1);
+            document.getElementById('phaseInfo').innerHTML =
+                '<span class="hl">🌞 建造阶段</span> · <span class="hl2" id="phaseTimer">60s</span>';
+
+            window.openRealmPanel = openRealmPanel;
+            window.usePill = usePill;
+            window.closePanel = closePanel;
+            window.craftWeapon = craftWeapon;
+            window.craftArtifact = craftArtifact;
+            window.synthesizeArtifact = synthesizeArtifact;
+            window.craftPill = craftPill;
+            window.craftGoldPill = craftGoldPill;
+            window.buyAmmo = buyAmmo;
+            window.buyHeal = buyHeal;
+
+            animate();
+            renderer.render(scene, camera);
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            setTimeout(() => {
+                floatMsg(new THREE.Vector3(player.x, player.y + 3, player.z), '🔨 靠近金色树木按 E 采集木材',
+                '#5dade2');
+            }, 1000);
+
+            console.log('✅ 修复版已启动！A/D方向已修正，树木交互已修复。');
+        })();
+    </script>
+</body>
+</html>
